@@ -22,12 +22,17 @@ class RelationSchema:
     edges: dict[tuple[str, str], set[str]] = field(default_factory=dict)
     # subj_type -> set of predicates with at least one observed edge
     predicates_by_type: dict[str, set[str]] = field(default_factory=dict)
+    # memoization cache for transitive_paths
+    _path_cache: dict[tuple[str, str, int], list[list[str]]] = field(
+        default_factory=dict, repr=False, compare=False
+    )
 
     def observe(self, subj_type: str | None, predicate: str, obj_type: str | None) -> None:
         st = subj_type or "_unknown"
         ot = obj_type or "_literal"
         self.edges.setdefault((st, predicate), set()).add(ot)
         self.predicates_by_type.setdefault(st, set()).add(predicate)
+        self._path_cache.clear()
 
     def has_edge(self, subj_type: str | None, predicate: str) -> bool:
         return (subj_type or "_unknown", predicate) in self.edges
@@ -40,14 +45,27 @@ class RelationSchema:
         max_len: int = 4,
     ) -> list[list[str]]:
         """Return relation sequences that start at `from_type` and end with
-        `target_predicate`. BFS over the type-graph.
+        `target_predicate`. BFS over the type-graph. Results are memoized.
         """
         from_type = from_type or "_unknown"
+        cache_key = (from_type, target_predicate, max_len)
+        if cache_key in self._path_cache:
+            return self._path_cache[cache_key]
+
+        result = self._bfs_paths(from_type, target_predicate, max_len)
+        self._path_cache[cache_key] = result
+        return result
+
+    def _bfs_paths(
+        self,
+        from_type: str,
+        target_predicate: str,
+        max_len: int,
+    ) -> list[list[str]]:
         if not self.predicates_by_type:
             return []
 
         results: list[list[str]] = []
-        # frontier: list of (current_type, path_so_far)
         frontier: deque[tuple[str, list[str]]] = deque([(from_type, [])])
         seen: set[tuple[str, tuple[str, ...]]] = set()
         while frontier:
@@ -57,8 +75,6 @@ class RelationSchema:
                 continue
             seen.add(key)
 
-            # If we've already reached target_predicate and current step yields
-            # something, accept.
             if path and path[-1] == target_predicate:
                 results.append(list(path))
                 continue
@@ -67,14 +83,12 @@ class RelationSchema:
 
             for predicate in sorted(self.predicates_by_type.get(cur_type, set())):
                 next_types = self.edges.get((cur_type, predicate), set())
-                # Direct hit on target_predicate from this type — accept this path.
                 if predicate == target_predicate:
                     results.append(path + [predicate])
                     continue
                 for nt in sorted(next_types):
                     frontier.append((nt, path + [predicate]))
 
-        # Dedup preserving order, prefer shorter chains first.
         seen_chains: set[tuple[str, ...]] = set()
         unique: list[list[str]] = []
         for chain in sorted(results, key=len):

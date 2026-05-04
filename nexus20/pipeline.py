@@ -8,7 +8,8 @@ output in `raw=` for inspection.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+import re
+from dataclasses import asdict, dataclass, field
 from typing import Mapping, Optional, Sequence, Union
 
 from .disambiguator import Disambiguator
@@ -28,6 +29,24 @@ from .tree_walker import ChainResult, TreeWalker
 
 
 PipelineOutput = Union[Answer, AnswerSet, ClarificationRequest]
+
+_PRONOUNS = re.compile(
+    r"^(they|them|their|it|its|there|he|him|his|she|her|hers|the company|the city|the country|the person)$",
+    re.IGNORECASE,
+)
+
+
+@dataclass
+class ConversationContext:
+    """State carried across turns in a multi-turn session."""
+    previous_subject_eid: str | None = None
+    previous_answer: str | None = None
+    turn: int = 0
+
+    def update(self, subject_eid: str | None, answer: str | None) -> None:
+        self.previous_subject_eid = subject_eid
+        self.previous_answer = answer
+        self.turn += 1
 
 
 @dataclass
@@ -83,19 +102,36 @@ class Nexus20Pipeline:
         question: str,
         *,
         context: Mapping[str, object] | None = None,
+        conversation: ConversationContext | None = None,
     ) -> PipelineOutput:
         intent = self.parser.parse(question)
-        disambig = Disambiguator(self.table, encoder=self.store.encoder)
-        d = disambig.resolve(intent.subject_phrase, context=context)
-        if not d.candidates:
-            return Answer.empty(reason="unknown_subject")
-        if d.ambiguous and intent.cardinality == "one":
-            return ClarificationRequest.entity(
-                [(self.table.label(eid), conf) for eid, conf in d.candidates],
-                surface=intent.subject_phrase,
-            )
 
-        roots = [eid for eid, _ in d.candidates]
+        # Multi-turn: skip disambiguator when subject is empty or pronominal.
+        prev_eid = conversation.previous_subject_eid if conversation is not None else None
+        use_prev = False
+        if prev_eid is not None:
+            tokens = intent.subject_phrase.strip().split()
+            is_empty = not tokens
+            is_pronoun = len(tokens) <= 2 and all(_PRONOUNS.match(t) for t in tokens)
+            use_prev = is_empty or is_pronoun
+
+        if use_prev:
+            forced_eid = EntityId(str(prev_eid))
+            roots = [forced_eid]
+            resolved_subject_eid: str | None = forced_eid.eid
+        else:
+            disambig = Disambiguator(self.table, encoder=self.store.encoder)
+            d = disambig.resolve(intent.subject_phrase, context=context)
+            if not d.candidates:
+                return Answer.empty(reason="unknown_subject")
+            if d.ambiguous and intent.cardinality == "one":
+                return ClarificationRequest.entity(
+                    [(self.table.label(eid), conf) for eid, conf in d.candidates],
+                    surface=intent.subject_phrase,
+                )
+            roots = [eid for eid, _ in d.candidates]
+            resolved_subject_eid = roots[0].eid if roots else None
+
         chains = self.walker.walk(intent, roots)
 
         if not chains:
@@ -158,11 +194,15 @@ class Nexus20Pipeline:
         # Cardinality-driven response shape.
         if intent.cardinality in ("all", "any"):
             ranked = sorted(terminals.items(), key=lambda kv: kv[1], reverse=True)
-            return AnswerSet(
+            out: PipelineOutput = AnswerSet(
                 answers=[(self._render(t), c) for t, c in ranked],
                 provenance=[provenance_by_terminal[t] for t, _ in ranked],
                 chains=[chain_by_terminal[t] for t, _ in ranked],
             )
+            if conversation is not None:
+                best_t = ranked[0][0] if ranked else None
+                conversation.update(resolved_subject_eid, self._render(best_t) if best_t else None)
+            return out
 
         # cardinality == "one"
         if len(terminals) > 1:
@@ -175,6 +215,8 @@ class Nexus20Pipeline:
                 )
         # Single best answer.
         best_terminal, best_score = max(terminals.items(), key=lambda kv: kv[1])
+        if conversation is not None:
+            conversation.update(resolved_subject_eid, self._render(best_terminal))
         return Answer(
             value=self._render(best_terminal),
             confidence=best_score,

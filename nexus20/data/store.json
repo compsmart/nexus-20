@@ -1,0 +1,8 @@
+[
+  {
+    "subject": "ent_00001",
+    "relation": "has_job",
+    "object": "ent_00002",
+    "object_is_entity": true
+  }
+]

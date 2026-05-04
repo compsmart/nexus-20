@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NEXUS-20</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Entity-Event HRR · Iterative Tree Walker</p>
+          <h1>NEXUS-20</h1>
+        </div>
+        <div class="status-strip" id="statusStrip">
+          <span class="status-pill">Booting</span>
+        </div>
+      </header>
+
+      <main class="workspace">
+
+        <!-- ── Query pane ───────────────────────────────────────────── -->
+        <section class="pane pane-command">
+          <div class="pane-head">
+            <h2>Query</h2>
+            <label class="thinking-pill" id="cardinalityPill" title="Force cardinality=all for multi-value answers">
+              <input id="forceAll" type="checkbox" />
+              <span>force all</span>
+            </label>
+          </div>
+          <form id="queryForm" class="stack">
+            <textarea id="queryText" rows="3"
+              placeholder="What job does Alice have?&#10;Who founded OpenAI?&#10;List all jobs Alice has."></textarea>
+            <button type="submit" class="primary">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M13 6l6 6-6 6"/></svg>
+              <span>Run Query</span>
+            </button>
+          </form>
+          <div id="queryResult" class="result-block empty">No answer yet</div>
+        </section>
+
+        <!-- ── Memory pane ──────────────────────────────────────────── -->
+        <section class="pane pane-memory">
+          <div class="pane-head">
+            <h2>Memory</h2>
+            <div class="pane-actions">
+              <button id="refreshButton" class="icon-button" type="button" title="Refresh">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v6h-6"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="entities" type="button">Entities</button>
+            <button class="tab" data-tab="mem-facts" type="button">Facts</button>
+          </div>
+
+          <!-- entities tab -->
+          <div class="tab-panel active" data-panel="entities">
+            <div class="memory-filters">
+              <input id="entityFilter" placeholder="Filter entities" />
+              <select id="typeFilter">
+                <option value="">All types</option>
+              </select>
+            </div>
+            <div id="entityList" class="entity-list"></div>
+          </div>
+
+          <!-- facts tab -->
+          <div class="tab-panel" data-panel="mem-facts">
+            <div class="memory-filters" style="grid-template-columns: 1fr auto">
+              <input id="factFilter" placeholder="Filter facts" />
+              <select id="relFilter">
+                <option value="">All relations</option>
+              </select>
+            </div>
+            <div id="factList" class="fact-list"></div>
+          </div>
+
+          <div class="metrics-grid" id="metricsGrid"></div>
+        </section>
+
+        <!-- ── Ingest pane ──────────────────────────────────────────── -->
+        <section class="pane pane-ingest">
+          <div class="tabs tabs-4" role="tablist">
+            <button class="tab active" data-tab="entity" type="button">Entity</button>
+            <button class="tab" data-tab="fact" type="button">Fact</button>
+            <button class="tab" data-tab="text" type="button">Text</button>
+            <button class="tab" data-tab="url" type="button">URL / Wiki</button>
+          </div>
+
+          <!-- entity tab -->
+          <form id="entityForm" class="stack tab-panel active" data-panel="entity">
+            <label class="field">
+              <span>Canonical name</span>
+              <input id="entityCanonical" placeholder="Alice Smith" />
+            </label>
+            <div class="inline-fields">
+              <label class="field">
+                <span>Type</span>
+                <input id="entityType" placeholder="person" />
+              </label>
+              <label class="field" style="grid-column: 1 / -1">
+                <span>Aliases <em style="text-transform:none;font-style:italic">comma-separated</em></span>
+                <input id="entityAliases" placeholder="Alice, A. Smith" />
+              </label>
+            </div>
+            <button type="submit" class="primary">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Register Entity</span>
+            </button>
+          </form>
+
+          <!-- fact tab -->
+          <form id="factForm" class="stack tab-panel" data-panel="fact">
+            <label class="field">
+              <span>Subject entity</span>
+              <select id="factSubjectEid">
+                <option value="">— pick entity —</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Relation</span>
+              <input id="factRelation" list="relationList" placeholder="has_job" />
+              <datalist id="relationList"></datalist>
+            </label>
+            <div class="inline-fields">
+              <label class="field" style="grid-column: 1 / -1">
+                <span>Object</span>
+                <input id="factObject" placeholder="Engineer  or  ent_00002" />
+              </label>
+            </div>
+            <label class="checkbox">
+              <input id="factObjectIsEntity" type="checkbox" />
+              <span>object is an entity (enter EID)</span>
+            </label>
+            <button type="submit" class="primary">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Add Fact</span>
+            </button>
+          </form>
+
+          <!-- text tab -->
+          <form id="textForm" class="stack tab-panel" data-panel="text">
+            <textarea id="textContent" rows="6"
+              placeholder="Paste any body of text here. Gemini will extract entity-relation-entity triples in two passes (explicit facts, then implied/derived chains)."></textarea>
+            <div class="inline-fields">
+              <input id="textDomain" placeholder="domain (e.g. company, history)" />
+            </div>
+            <div class="button-row">
+              <button id="textPreviewBtn" type="button" class="secondary">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h12M4 17h8"/></svg>
+                <span>Preview</span>
+              </button>
+              <button type="submit" class="primary">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v5H4zM4 15h16v5H4zM8 9v6M16 9v6"/></svg>
+                <span>Ingest</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- url tab -->
+          <form id="urlForm" class="stack tab-panel" data-panel="url">
+            <label class="field">
+              <span>URL or Wikipedia article title</span>
+              <input id="urlInput"
+                placeholder="https://example.com/article  or  Albert Einstein" />
+            </label>
+            <div class="inline-fields">
+              <input id="urlDomain" placeholder="domain (e.g. science, history)" />
+            </div>
+            <div class="button-row">
+              <button id="urlPreviewBtn" type="button" class="secondary">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h12M4 17h8"/></svg>
+                <span>Preview</span>
+              </button>
+              <button type="submit" class="primary">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M12 3v18"/></svg>
+                <span>Fetch &amp; Ingest</span>
+              </button>
+            </div>
+          </form>
+
+          <div id="ingestResult" class="result-block empty">Ready</div>
+        </section>
+
+        <!-- ── Settings + Probe pane ────────────────────────────────── -->
+        <section class="pane pane-settings">
+          <div class="pane-head"><h2>Settings</h2></div>
+
+          <form id="settingsForm" class="stack">
+            <div class="inline-fields">
+              <label class="field">
+                <span>beam</span>
+                <input id="settingBeam" type="number" min="1" max="16" value="4" />
+              </label>
+              <label class="field">
+                <span>max_depth</span>
+                <input id="settingMaxDepth" type="number" min="1" max="8" value="4" />
+              </label>
+            </div>
+            <label class="field">
+              <span>probe_threshold <em id="probeThresholdValue">0.15</em></span>
+              <input id="probeThreshold" type="range" min="0" max="0.5" step="0.01" value="0.15" />
+            </label>
+            <label class="field">
+              <span>abstain_threshold <em id="abstainThresholdValue">0.00</em></span>
+              <input id="abstainThreshold" type="range" min="0" max="1" step="0.01" value="0.00" />
+            </label>
+            <button type="submit" class="primary">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>Save settings</span>
+            </button>
+          </form>
+
+          <!-- direct HRR probe -->
+          <div class="pane-head" style="margin-top:18px">
+            <h2>HRR Probe</h2>
+            <span class="eyebrow" style="font-size:0.7rem">memory retrieval path</span>
+          </div>
+          <form id="probeForm" class="stack">
+            <label class="field">
+              <span>Subject entity</span>
+              <select id="probeSubjectEid">
+                <option value="">— pick entity —</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Relation</span>
+              <input id="probeRelation" list="relationList" placeholder="has_job" />
+            </label>
+            <button type="submit" class="secondary">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <span>Probe Memory</span>
+            </button>
+          </form>
+          <div id="probeResult" class="result-block compact empty">No probe run</div>
+        </section>
+
+      </main>
+    </div>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "counter": 2,
+  "records": [
+    {
+      "eid": "ent_00001",
+      "canonical": "Alice Smith",
+      "type": "person",
+      "aliases": [
+        "a  smith",
+        "alice",
+        "alice smith"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00002",
+      "canonical": "Engineer",
+      "type": "job",
+      "aliases": [
+        "engineer"
+      ],
+      "context": {}
+    }
+  ]
+}

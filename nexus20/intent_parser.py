@@ -81,16 +81,21 @@ class IntentParser:
     def parse(self, question: str) -> Intent:
         q_norm = _norm(question)
         lexical = self._lexical_relations(q_norm)
-        relations = lexical
-        # When lexical found nothing, prefer sentence-level routing over
-        # bare-relation cosine: cosining the whole question against rendered
-        # fact-sentences gives MiniLM enough context to resolve synonyms
-        # ("started" → "founded_by"). Token-level cosine is the last resort.
+
+        # Always blend lexical presence with cosine similarity so that
+        # implicit intermediate relations (e.g. "headquartered_in" for
+        # "What country is Spotify based in?") surface alongside the terminal
+        # relation that lexical matching finds directly.
+        relations = self._blended_relations(question, q_norm, lexical, top_k=3)
+
+        # When blending produced nothing (empty relation vocab or zero scores),
+        # fall back to sentence-level routing then bare cosine.
         if not relations and self.router is not None:
             hits = self.router.route(question, top_k=3)
             relations = list(dict.fromkeys(h.fact.relation for h in hits))
         if not relations:
             relations = self._cosine_relations(question, top_k=2)
+
         subject_phrase = self._extract_subject(question, q_norm, relations)
         time_phrase = self._extract_time(q_norm)
         cardinality = self._extract_cardinality(q_norm)
@@ -139,6 +144,40 @@ class IntentParser:
                 seen.add(r)
                 ordered.append(r)
         return ordered
+
+    def _blended_relations(
+        self, question: str, q_norm: str, lexical: list[str], top_k: int = 3
+    ) -> list[str]:
+        """Combine lexical presence with cosine similarity.
+
+        Lexical matches get a +1.0 bonus so they always rank above cosine-only
+        candidates, but cosine scores pull in intermediate relations that the
+        question implies without naming directly.
+        """
+        if not self.relations:
+            return lexical
+
+        q_vec = self.encoder.symbol(question)
+        cos_scores = cosine_scores(q_vec, self._rel_matrix)
+
+        lexical_set = set(lexical)
+        combined: list[tuple[float, str]] = []
+        for i, rel in enumerate(self.relations):
+            score = float(cos_scores[i])
+            if score < 0.05:
+                continue
+            if rel in lexical_set:
+                score += 1.0  # boost lexically matched relations
+            combined.append((score, rel))
+
+        combined.sort(key=lambda x: x[0], reverse=True)
+        seen: set[str] = set()
+        result: list[str] = []
+        for _, rel in combined[:top_k]:
+            if rel not in seen:
+                seen.add(rel)
+                result.append(rel)
+        return result
 
     def _cosine_relations(self, question: str, top_k: int = 2) -> list[str]:
         if not self.relations:

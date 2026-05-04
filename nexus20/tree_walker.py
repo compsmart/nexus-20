@@ -66,6 +66,7 @@ class TreeWalker:
         if not root_eids:
             return []
         self._current_question = intent.raw_question or ""
+        self.store.begin_query()
         suggested = list(intent.relation_phrases)
         # Router-driven seed: if the parser produced no relations and we have
         # a router, ask it which relations are most likely from any of the
@@ -90,6 +91,9 @@ class TreeWalker:
             (br, list(suggested)) for br in frontier
         ]
         completed: list[ChainResult] = []
+        # Cache _pick_relations results for (terminal, target_relation) pairs
+        # seen in this walk — avoids re-running schema BFS and router per branch.
+        _pick_cache: dict[tuple[str, str], list[str]] = {}
 
         for _ in range(self.max_depth):
             if not states:
@@ -106,9 +110,14 @@ class TreeWalker:
                 # each may ground directly or via schema transitives.
                 progressed = False
                 for idx, target_relation in enumerate(remaining):
-                    relation_candidates = self._pick_relations(
-                        br.terminal, target_relation, br
-                    )
+                    pick_key = (br.terminal, target_relation)
+                    if pick_key in _pick_cache:
+                        relation_candidates = _pick_cache[pick_key]
+                    else:
+                        relation_candidates = self._pick_relations(
+                            br.terminal, target_relation, br
+                        )
+                        _pick_cache[pick_key] = relation_candidates
                     for relation in relation_candidates:
                         hits = self.store.set_valued_probe(
                             br.terminal, relation, threshold=self.threshold
@@ -154,6 +163,7 @@ class TreeWalker:
             next_states.sort(key=lambda s: s[0].min_score, reverse=True)
             states = next_states[: self.beam]
         completed.sort(key=lambda b: (-b.min_score, b.hops))
+        self.store.end_query()
         return completed
 
     # ------------------------------------------------------------------

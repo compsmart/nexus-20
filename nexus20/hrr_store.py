@@ -22,6 +22,15 @@ import numpy as np
 from .encoder import TextEncoder, cosine_scores
 from .ids import EntityId
 
+try:
+    import faiss as _faiss
+    _FAISS_AVAILABLE = True
+except ImportError:
+    _faiss = None  # type: ignore[assignment]
+    _FAISS_AVAILABLE = False
+
+_FAISS_MIN_N = 256  # below this, brute-force is faster than index overhead
+
 
 @dataclass(frozen=True)
 class Fact:
@@ -82,6 +91,10 @@ class HRRStore:
         # Exact lookup: (subject_key, relation) -> [object_key, ...]
         self.fact_index: dict[tuple[str, str], list[str]] = {}
         self.reverse_index: dict[tuple[str, str], list[str]] = {}
+        # Per-query unbind cache — cleared by begin_query() / end_query().
+        self._unbind_cache: dict[tuple[str, str], list[tuple[str, float]]] = {}
+        # FAISS index over target vectors (built in build(), None when N < _FAISS_MIN_N).
+        self._faiss_index: object | None = None
 
     # ------------------------------------------------------------------
     @classmethod
@@ -107,6 +120,7 @@ class HRRStore:
         self.subject_memory = {s: np.zeros(self.dim, dtype=np.float32) for s in self.targets}
         self.fact_index = {}
         self.reverse_index = {}
+        self._faiss_index = self._build_faiss_index()
         for fact in self.facts:
             sk = _key(fact.subject)
             ok = _key(fact.object)
@@ -115,6 +129,29 @@ class HRRStore:
             self.subject_memory[sk] += value_binding
             self.fact_index.setdefault((sk, fact.relation), []).append(ok)
             self.reverse_index.setdefault((ok, fact.relation), []).append(sk)
+
+    # ------------------------------------------------------------------
+    def _build_faiss_index(self) -> object | None:
+        n = len(self.targets)
+        if not _FAISS_AVAILABLE or n < _FAISS_MIN_N:
+            return None
+        mat = self._target_matrix.copy()
+        # L2-normalize so inner product == cosine similarity.
+        norms = np.linalg.norm(mat, axis=1, keepdims=True)
+        norms = np.where(norms < 1e-12, 1.0, norms)
+        mat = (mat / norms).astype(np.float32)
+        index = _faiss.IndexFlatIP(self.dim)
+        index.add(mat)  # type: ignore[attr-defined]
+        return index
+
+    # ------------------------------------------------------------------
+    def begin_query(self) -> None:
+        """Clear the per-query unbind cache. Call once before each ask()."""
+        self._unbind_cache.clear()
+
+    def end_query(self) -> None:
+        """Release per-query cache memory after ask() completes."""
+        self._unbind_cache.clear()
 
     # ------------------------------------------------------------------
     def symbol(self, text: str) -> np.ndarray:
@@ -126,6 +163,8 @@ class HRRStore:
                      ) -> list[tuple[str, float]]:
         if not self.targets:
             return []
+        if self._faiss_index is not None:
+            return self._decode_topk_faiss(vector, threshold=threshold, max_k=max_k)
         scores = cosine_scores(vector, self._target_matrix)
         order = np.argsort(scores)[::-1][:max_k]
         out: list[tuple[str, float]] = []
@@ -134,6 +173,23 @@ class HRRStore:
             if score < threshold:
                 break
             out.append((self.targets[int(i)], score))
+        return out
+
+    def _decode_topk_faiss(self, vector: np.ndarray, *, threshold: float, max_k: int = 5
+                           ) -> list[tuple[str, float]]:
+        norm = float(np.linalg.norm(vector))
+        if norm < 1e-12:
+            return []
+        q = (vector / norm).reshape(1, -1).astype(np.float32)
+        scores_arr, indices = self._faiss_index.search(q, max_k)  # type: ignore[attr-defined]
+        out: list[tuple[str, float]] = []
+        for score, idx in zip(scores_arr[0], indices[0]):
+            if idx < 0:
+                break
+            score = float(score)
+            if score < threshold:
+                break
+            out.append((self.targets[int(idx)], score))
         return out
 
     # ------------------------------------------------------------------
@@ -157,9 +213,16 @@ class HRRStore:
         subject_mem = self.subject_memory.get(sk)
         if subject_mem is None or relation not in self._symbols:
             return []
-        decoded = unbind(subject_mem, self.symbol(relation))
         thr = self.probe_threshold if threshold is None else threshold
-        return self._decode_topk(decoded, threshold=thr, max_k=max_k)
+        cache_key = (sk, relation)
+        if cache_key in self._unbind_cache:
+            cached = self._unbind_cache[cache_key]
+            # Re-apply threshold in case caller uses a different one.
+            return [(obj, s) for obj, s in cached if s >= thr]
+        decoded = unbind(subject_mem, self.symbol(relation))
+        result = self._decode_topk(decoded, threshold=thr, max_k=max_k)
+        self._unbind_cache[cache_key] = result
+        return result
 
     def inverse_probe(
         self,

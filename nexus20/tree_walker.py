@@ -138,13 +138,15 @@ class TreeWalker:
                             )
                             if relation == target_relation:
                                 # We consumed a parser-suggested relation.
-                                # That terminal is a candidate answer.
+                                # Only treat as a candidate answer once ALL
+                                # suggested relations are consumed — otherwise
+                                # intermediate hops tie with the final hop and
+                                # trigger false ClarificationRequests.
                                 next_remaining = remaining[:idx] + remaining[idx + 1:]
-                                completed.append(new_branch)
                                 if next_remaining:
-                                    # Try to extend with the remaining
-                                    # sibling-suggested relations.
                                     next_states.append((new_branch, next_remaining))
+                                else:
+                                    completed.append(new_branch)
                             else:
                                 # Schema-walk intermediate hop. Not yet an
                                 # answer; keep extending with the same target.

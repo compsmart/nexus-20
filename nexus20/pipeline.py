@@ -60,6 +60,18 @@ class Nexus20Pipeline:
     reader: object | None = None  # ExtractiveReader or SLM shim with .answer()
     abstain_threshold: float = 0.0
     use_reader_for_collapse: bool = True
+    # Cached disambiguator. Rebuilding it on every ask() encodes every entity
+    # label via MiniLM (~3.7s on a 1651-entity corpus); cache + invalidate
+    # when the entity table grows.
+    _disambig: Disambiguator | None = field(default=None, init=False, repr=False)
+    _disambig_table_size: int = field(default=-1, init=False, repr=False)
+
+    def _get_disambig(self) -> Disambiguator:
+        size = len(self.table.all_eids())
+        if self._disambig is None or size != self._disambig_table_size:
+            self._disambig = Disambiguator(self.table, encoder=self.store.encoder)
+            self._disambig_table_size = size
+        return self._disambig
 
     @classmethod
     def build(
@@ -120,7 +132,7 @@ class Nexus20Pipeline:
             roots = [forced_eid]
             resolved_subject_eid: str | None = forced_eid.eid
         else:
-            disambig = Disambiguator(self.table, encoder=self.store.encoder)
+            disambig = self._get_disambig()
             d = disambig.resolve(intent.subject_phrase, context=context)
             if not d.candidates:
                 return Answer.empty(reason="unknown_subject")

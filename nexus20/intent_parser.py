@@ -82,14 +82,15 @@ class IntentParser:
         q_norm = _norm(question)
         lexical = self._lexical_relations(q_norm)
 
-        # Always blend lexical presence with cosine similarity so that
-        # implicit intermediate relations (e.g. "headquartered_in" for
-        # "What country is Spotify based in?") surface alongside the terminal
-        # relation that lexical matching finds directly.
-        relations = self._blended_relations(question, q_norm, lexical, top_k=3)
+        # Lexical-priority: trust surface-form matches when present; the tree
+        # walker's schema-walk fallback handles implicit intermediate hops
+        # (e.g. "What country is Spotify based in?" → schema chains
+        # headquartered_in → located_in_country from a single lexical hit).
+        # Adding cosine top-ups here pollutes the walker with sibling-relation
+        # candidates that ground on unrelated facts and trigger false
+        # ClarificationRequests.
+        relations = list(lexical)
 
-        # When blending produced nothing (empty relation vocab or zero scores),
-        # fall back to sentence-level routing then bare cosine.
         if not relations and self.router is not None:
             hits = self.router.route(question, top_k=3)
             relations = list(dict.fromkeys(h.fact.relation for h in hits))

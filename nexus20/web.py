@@ -13,7 +13,8 @@ API endpoints:
   POST /api/probe                 — raw HRR set-valued probe
   POST /api/settings              — patch settings
   POST /api/ingest/text           — 2-pass Gemini extract + ingest
-  POST /api/ingest/text/preview   — 2-pass Gemini extract preview (no write)
+  POST /api/ingest/text/preview          — 2-pass Gemini extract preview (no write)
+  POST /api/ingest/text/preview/stream  — streaming SSE extract preview
   POST /api/ingest/url            — fetch URL / Wikipedia + extract + ingest
   POST /api/ingest/url/preview    — fetch + extract preview (no write)
 
@@ -34,6 +35,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Optional, Union
 
+from urllib.parse import parse_qs, urlparse
+
 import numpy as np
 
 from nexus20.disambiguator import Disambiguator
@@ -44,6 +47,7 @@ from nexus20.schema import RelationSchema
 
 
 STATIC_DIR = Path(__file__).with_name("web_static")
+NEURAL_DIR = STATIC_DIR / "neural"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_DIR = PROJECT_ROOT / "nexus20" / "data"
 DEFAULT_STORE_PATH = DEFAULT_DATA_DIR / "store.json"
@@ -594,8 +598,10 @@ class WebState:
                     obj_type = None
 
             from nexus20.hrr_store import Fact as HRRFact
-            fact = HRRFact(subject=subj_eid, relation=t.relation, object=obj)
-            self.schema.observe(self.table.type_of(subj_eid), t.relation,
+            from nexus20.canonicalizer import canonicalize_relation
+            canon_rel = canonicalize_relation(t.relation)
+            fact = HRRFact(subject=subj_eid, relation=canon_rel, object=obj)
+            self.schema.observe(self.table.type_of(subj_eid), canon_rel,
                                 obj_type if not is_likely_literal(t.object) else None)
             new_facts.append(fact)
 
@@ -624,10 +630,16 @@ class WebState:
             triples = self._extractor.extract(text, domain=domain, source=source)
         except Exception as exc:
             raise ValueError(f"Extraction failed: {exc}") from exc
-        return {
+        result = {
             "extracted": len(triples),
             "triples": self._triples_to_facts_preview(triples),
         }
+        if len(triples) == 0:
+            import logging as _logging
+            _logging.getLogger("nexus20.web").warning(
+                "ingest_text_preview: 0 triples extracted for %d-char text (domain=%s)",
+                len(text), domain)
+        return result
 
     def ingest_text(self, payload: dict) -> dict:
         text = str(payload.get("text") or "").strip()
@@ -723,6 +735,405 @@ class WebState:
         except Exception:
             pass
 
+    # ── graph API ─────────────────────────────────────────────────────────
+
+    def graph_index(self) -> dict:
+        degree_map: dict[str, int] = {}
+        for f in self.store.facts:
+            sk = f.subject.eid if isinstance(f.subject, EntityId) else str(f.subject)
+            ok = f.object.eid if isinstance(f.object, EntityId) else str(f.object)
+            degree_map[sk] = degree_map.get(sk, 0) + 1
+            degree_map[ok] = degree_map.get(ok, 0) + 1
+
+        entities = []
+        for eid in self.table.all_eids():
+            entities.append({
+                "eid": eid.eid,
+                "label": self.table.label(eid),
+                "type": self.table.type_of(eid) or "",
+                "degree": degree_map.get(eid.eid, 0),
+            })
+
+        rel_counts: dict[str, int] = {}
+        for f in self.store.facts:
+            rel_counts[f.relation] = rel_counts.get(f.relation, 0) + 1
+
+        edges = []
+        for (st, pred), obj_types in self.schema.edges.items():
+            edges.append({
+                "subject_type": st,
+                "predicate": pred,
+                "object_types": sorted(obj_types),
+            })
+
+        return {
+            "entities": entities,
+            "relations": [{"name": r, "count": c} for r, c in sorted(rel_counts.items())],
+            "schema": {
+                "types": sorted(set(e["type"] for e in entities if e["type"])),
+                "edges": edges,
+                "predicates_by_type": {k: sorted(v) for k, v in self.schema.predicates_by_type.items()},
+            },
+        }
+
+    def graph_neighborhood(self, eid_str: str) -> dict:
+        eid = EntityId(eid_str)
+        if eid not in self.table:
+            raise ValueError(f"unknown entity: {eid_str}")
+
+        entity = {
+            "eid": eid.eid,
+            "label": self.table.label(eid),
+            "type": self.table.type_of(eid) or "",
+            "aliases": sorted(self.table.aliases_of(eid)),
+            "context": self.table.context_of(eid),
+        }
+
+        def _label(s: str) -> str:
+            try:
+                return self.table.label(EntityId(s))
+            except KeyError:
+                return s
+
+        outgoing: list[dict] = []
+        incoming: list[dict] = []
+        neighbor_eids: set[str] = set()
+
+        for f in self.store.facts:
+            sk = f.subject.eid if isinstance(f.subject, EntityId) else str(f.subject)
+            ok = f.object.eid if isinstance(f.object, EntityId) else str(f.object)
+
+            if sk == eid_str:
+                outgoing.append({
+                    "subject_eid": sk,
+                    "subject_label": _label(sk),
+                    "relation": f.relation,
+                    "object_eid": ok,
+                    "object_label": _label(ok),
+                    "object_is_entity": isinstance(f.object, EntityId),
+                })
+                neighbor_eids.add(ok)
+
+            if ok == eid_str:
+                incoming.append({
+                    "subject_eid": sk,
+                    "subject_label": _label(sk),
+                    "relation": f.relation,
+                    "object_eid": ok,
+                    "object_label": _label(ok),
+                    "object_is_entity": isinstance(f.object, EntityId),
+                })
+                neighbor_eids.add(sk)
+
+        neighbors = []
+        for neid in sorted(neighbor_eids):
+            try:
+                nid = EntityId(neid)
+                neighbors.append({
+                    "eid": nid.eid,
+                    "label": self.table.label(nid),
+                    "type": self.table.type_of(nid) or "",
+                })
+            except KeyError:
+                neighbors.append({"eid": neid, "label": neid, "type": ""})
+
+        return {
+            "entity": entity,
+            "outgoing_facts": outgoing,
+            "incoming_facts": incoming,
+            "neighbors": neighbors,
+        }
+
+    def graph_schema(self) -> dict:
+        types = set()
+        for eid in self.table.all_eids():
+            t = self.table.type_of(eid)
+            if t:
+                types.add(t)
+
+        edges = []
+        for (st, pred), obj_types in self.schema.edges.items():
+            edges.append({
+                "subject_type": st,
+                "predicate": pred,
+                "object_types": sorted(obj_types),
+            })
+
+        return {
+            "types": sorted(types),
+            "edges": edges,
+            "predicates_by_type": {k: sorted(v) for k, v in self.schema.predicates_by_type.items()},
+        }
+
+    def graph_search(self, query: str, limit: int = 50) -> dict:
+        q = query.lower().strip()
+        if not q:
+            return {"entities": [], "facts": []}
+
+        entity_results = []
+        for eid in self.table.all_eids():
+            label = self.table.label(eid)
+            etype = self.table.type_of(eid) or ""
+            aliases = self.table.aliases_of(eid)
+            score = 0.0
+            if label.lower() == q:
+                score = 1.0
+            elif label.lower().startswith(q):
+                score = 0.85
+            elif q in label.lower():
+                score = 0.7
+            elif any(q in a.lower() for a in aliases):
+                score = 0.55
+            elif eid.eid.lower() == q:
+                score = 0.5
+            if score > 0:
+                degree = sum(
+                    1 for f in self.store.facts
+                    if (f.subject.eid if isinstance(f.subject, EntityId) else str(f.subject)) == eid.eid
+                    or (f.object.eid if isinstance(f.object, EntityId) else str(f.object)) == eid.eid
+                )
+                entity_results.append({
+                    "eid": eid.eid, "label": label,
+                    "type": etype, "degree": degree, "score": score,
+                })
+
+        entity_results.sort(key=lambda x: -x["score"])
+        entity_results = entity_results[:limit]
+
+        def _label(s: str) -> str:
+            try:
+                return self.table.label(EntityId(s))
+            except KeyError:
+                return s
+
+        fact_results = []
+        for f in self.store.facts:
+            sk = f.subject.eid if isinstance(f.subject, EntityId) else str(f.subject)
+            ok = f.object.eid if isinstance(f.object, EntityId) else str(f.object)
+            sl = _label(sk)
+            ol = _label(ok)
+            rel = f.relation
+            score = 0.0
+            text = f"{sl} {rel} {ol}".lower()
+            if q in text:
+                score = 0.6
+            if q == rel.lower():
+                score = max(score, 0.9)
+            if q in sl.lower() or q in ol.lower():
+                score = max(score, 0.75)
+            if score > 0:
+                fact_results.append({
+                    "subject_eid": sk, "subject_label": sl,
+                    "relation": rel,
+                    "object_eid": ok, "object_label": ol,
+                    "object_is_entity": isinstance(f.object, EntityId),
+                    "score": score,
+                })
+
+        fact_results.sort(key=lambda x: -x["score"])
+        fact_results = fact_results[:limit]
+
+        return {"entities": entity_results, "facts": fact_results}
+
+    # ── CRUD: entity delete + patch ───────────────────────────────────────
+
+    def delete_entity(self, eid_str: str) -> dict:
+        eid = EntityId(eid_str)
+        if eid not in self.table:
+            raise ValueError(f"unknown entity: {eid_str}")
+
+        label = self.table.label(eid)
+        n_facts_before = len(self.store.facts)
+        surviving_facts = [
+            f for f in self.store.facts
+            if (f.subject.eid if isinstance(f.subject, EntityId) else str(f.subject)) != eid_str
+            and (f.object.eid if isinstance(f.object, EntityId) else str(f.object)) != eid_str
+        ]
+        n_deleted = n_facts_before - len(surviving_facts)
+
+        del self.table._records[eid.eid]
+        surfaces_to_remove = [
+            s for s, eids in self.table._surface_index.items()
+            if eid in eids
+        ]
+        for s in surfaces_to_remove:
+            self.table._surface_index[s] = [e for e in self.table._surface_index[s] if e != eid]
+            if not self.table._surface_index[s]:
+                del self.table._surface_index[s]
+
+        self.store.build(surviving_facts)
+        if self._pipeline and self._pipeline.router:
+            self._pipeline.router.refresh()
+            self._pipeline.parser.relations = list(self.store.relations)
+        self._mark_dirty()
+
+        return {
+            "deleted_entity": {"eid": eid_str, "label": label},
+            "deleted_facts": n_deleted,
+            "n_entities": len(self.table),
+            "n_facts": len(self.store.facts),
+        }
+
+    def patch_entity(self, eid_str: str, payload: dict) -> dict:
+        eid = EntityId(eid_str)
+        if eid not in self.table:
+            raise ValueError(f"unknown entity: {eid_str}")
+
+        record = self.table._records[eid.eid]
+        if "canonical" in payload and payload["canonical"]:
+            old_canonical = record.canonical
+            record.canonical = str(payload["canonical"]).strip()
+            old_norm = _norm(old_canonical)
+            record.aliases.discard(old_norm)
+            new_norm = _norm(record.canonical)
+            record.aliases.add(new_norm)
+            self.table._surface_index.setdefault(new_norm, []).append(eid)
+
+        if "type" in payload:
+            record.type = str(payload["type"]).strip() or None
+
+        if "aliases" in payload:
+            for s in list(record.aliases):
+                if s in self.table._surface_index:
+                    self.table._surface_index[s] = [
+                        e for e in self.table._surface_index[s] if e != eid
+                    ]
+                    if not self.table._surface_index[s]:
+                        del self.table._surface_index[s]
+            record.aliases.clear()
+            record.aliases.add(_norm(record.canonical))
+            for a in payload["aliases"]:
+                n = _norm(str(a).strip())
+                if n:
+                    record.aliases.add(n)
+            for s in record.aliases:
+                self.table._surface_index.setdefault(s, []).append(eid)
+
+        self._mark_dirty()
+        return {
+            "eid": eid.eid,
+            "label": self.table.label(eid),
+            "type": self.table.type_of(eid) or "",
+            "aliases": sorted(self.table.aliases_of(eid)),
+        }
+
+    # ── CRUD: fact delete + patch ──────────────────────────────────────────
+
+    def delete_fact(self, payload: dict) -> dict:
+        subject_eid = str(payload.get("subject_eid") or "").strip()
+        relation = str(payload.get("relation") or "").strip()
+        object_eid = str(payload.get("object_eid") or "").strip()
+        if not (subject_eid and relation and object_eid):
+            raise ValueError("subject_eid, relation, and object_eid are required")
+
+        n_before = len(self.store.facts)
+        surviving = [
+            f for f in self.store.facts
+            if not (
+                (f.subject.eid if isinstance(f.subject, EntityId) else str(f.subject)) == subject_eid
+                and f.relation == relation
+                and (f.object.eid if isinstance(f.object, EntityId) else str(f.object)) == object_eid
+            )
+        ]
+        if len(surviving) == n_before:
+            raise ValueError("fact not found")
+
+        def _label(s: str) -> str:
+            try:
+                return self.table.label(EntityId(s))
+            except KeyError:
+                return s
+
+        self.store.build(surviving)
+        if self._pipeline and self._pipeline.router:
+            self._pipeline.router.refresh()
+            self._pipeline.parser.relations = list(self.store.relations)
+        self._mark_dirty()
+
+        return {
+            "deleted_fact": {
+                "subject_eid": subject_eid,
+                "subject_label": _label(subject_eid),
+                "relation": relation,
+                "object_eid": object_eid,
+                "object_label": _label(object_eid),
+            },
+            "n_facts": len(self.store.facts),
+        }
+
+    def patch_fact(self, payload: dict) -> dict:
+        subject_eid = str(payload.get("subject_eid") or "").strip()
+        relation = str(payload.get("relation") or "").strip()
+        object_eid = str(payload.get("object_eid") or "").strip()
+        new_relation = payload.get("new_relation")
+        new_object = payload.get("new_object")
+        new_object_is_entity = payload.get("new_object_is_entity")
+
+        if not (subject_eid and relation and object_eid):
+            raise ValueError("subject_eid, relation, and object_eid are required to identify the fact")
+
+        surviving = []
+        target = None
+        for f in self.store.facts:
+            sk = f.subject.eid if isinstance(f.subject, EntityId) else str(f.subject)
+            ok = f.object.eid if isinstance(f.object, EntityId) else str(f.object)
+            if sk == subject_eid and f.relation == relation and ok == object_eid:
+                target = f
+                continue
+            surviving.append(f)
+
+        if target is None:
+            raise ValueError("fact not found")
+
+        final_relation = str(new_relation).strip() if new_relation is not None else relation
+        final_object: Union[EntityId, str]
+        if new_object is not None:
+            if new_object_is_entity:
+                final_object = EntityId(str(new_object).strip())
+                if final_object not in self.table:
+                    raise ValueError(f"unknown entity: {new_object}")
+            else:
+                final_object = str(new_object).strip()
+        else:
+            final_object = target.object
+
+        new_fact = Fact(subject=target.subject, relation=final_relation, object=final_object)
+        subj_type = self.table.type_of(target.subject)
+        obj_type = None
+        if isinstance(final_object, EntityId):
+            try:
+                obj_type = self.table.type_of(final_object)
+            except KeyError:
+                pass
+        self.schema.observe(subj_type, final_relation, obj_type)
+
+        surviving.append(new_fact)
+        self.store.build(surviving)
+        if self._pipeline and self._pipeline.router:
+            self._pipeline.router.refresh()
+            self._pipeline.parser.relations = list(self.store.relations)
+        self._mark_dirty()
+
+        def _label(s: str) -> str:
+            try:
+                return self.table.label(EntityId(s))
+            except KeyError:
+                return s
+
+        return {
+            "fact": {
+                "subject_eid": subject_eid,
+                "subject_label": _label(subject_eid),
+                "relation": final_relation,
+                "object_eid": final_object.eid if isinstance(final_object, EntityId) else str(final_object),
+                "object_label": _label(
+                    final_object.eid if isinstance(final_object, EntityId) else str(final_object)
+                ),
+                "object_is_entity": isinstance(final_object, EntityId),
+            },
+            "n_facts": len(self.store.facts),
+        }
+
 
 # ── HTTP handler ──────────────────────────────────────────────────────────────
 
@@ -730,13 +1141,17 @@ class NexusWebHandler(BaseHTTPRequestHandler):
     state: WebState
 
     def log_message(self, fmt: str, *args: Any) -> None:
-        return  # suppress request logging
+        return
 
     def do_GET(self) -> None:
         path = self.path.split("?")[0]
         try:
             if path == "/":
                 self._send_file(STATIC_DIR / "index.html")
+            elif path == "/neural":
+                self._send_file(NEURAL_DIR / "navigator.html")
+            elif path.startswith("/neural/static/"):
+                self._send_file(NEURAL_DIR / path.removeprefix("/neural/static/"))
             elif path.startswith("/static/"):
                 self._send_file(STATIC_DIR / path.removeprefix("/static/"))
             elif path == "/api/status":
@@ -745,6 +1160,22 @@ class NexusWebHandler(BaseHTTPRequestHandler):
                 self._send_json(self.state.entities())
             elif path == "/api/facts":
                 self._send_json(self.state.facts())
+            elif path == "/api/graph/index":
+                self._send_json(self.state.graph_index())
+            elif path == "/api/graph/schema":
+                self._send_json(self.state.graph_schema())
+            elif path == "/api/graph/neighborhood":
+                qs = parse_qs(urlparse(self.path).query)
+                eid = qs.get("eid", [""])[0]
+                if not eid:
+                    self._send_error(HTTPStatus.BAD_REQUEST, "eid parameter required")
+                    return
+                self._send_json(self.state.graph_neighborhood(eid))
+            elif path == "/api/graph/search":
+                qs = parse_qs(urlparse(self.path).query)
+                q = qs.get("q", [""])[0]
+                limit = int(qs.get("limit", ["50"])[0])
+                self._send_json(self.state.graph_search(q, limit))
             else:
                 self._send_error(HTTPStatus.NOT_FOUND, "Not found")
         except Exception as exc:
@@ -752,6 +1183,9 @@ class NexusWebHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = self.path.split("?")[0]
+        if path == "/api/ingest/text/preview/stream":
+            self._handle_ingest_stream()
+            return
         routes = {
             "/api/entities":             self.state.add_entity,
             "/api/facts":                self.state.add_fact,
@@ -762,6 +1196,8 @@ class NexusWebHandler(BaseHTTPRequestHandler):
             "/api/ingest/text/preview":  self.state.ingest_text_preview,
             "/api/ingest/url":           self.state.ingest_url,
             "/api/ingest/url/preview":   self.state.ingest_url_preview,
+            "/api/facts/delete":         self.state.delete_fact,
+            "/api/facts/patch":         self.state.patch_fact,
         }
         try:
             payload = self._read_json()
@@ -774,6 +1210,82 @@ class NexusWebHandler(BaseHTTPRequestHandler):
             self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
         except Exception as exc:
             self._send_error(HTTPStatus.INTERNAL_SERVER_ERROR, str(exc))
+
+    def do_DELETE(self) -> None:
+        path = self.path.split("?")[0]
+        try:
+            if path.startswith("/api/entities/"):
+                eid = path.removeprefix("/api/entities/")
+                payload = self._read_json()
+                self._send_json(self.state.delete_entity(eid))
+            elif path == "/api/facts":
+                payload = self._read_json()
+                self._send_json(self.state.delete_fact(payload))
+            else:
+                self._send_error(HTTPStatus.NOT_FOUND, "Not found")
+        except ValueError as exc:
+            self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
+        except Exception as exc:
+            self._send_error(HTTPStatus.INTERNAL_SERVER_ERROR, str(exc))
+
+    def do_PATCH(self) -> None:
+        path = self.path.split("?")[0]
+        try:
+            if path.startswith("/api/entities/"):
+                eid = path.removeprefix("/api/entities/")
+                payload = self._read_json()
+                self._send_json(self.state.patch_entity(eid, payload))
+            elif path == "/api/facts":
+                payload = self._read_json()
+                self._send_json(self.state.patch_fact(payload))
+            else:
+                self._send_error(HTTPStatus.NOT_FOUND, "Not found")
+        except ValueError as exc:
+            self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
+        except Exception as exc:
+            self._send_error(HTTPStatus.INTERNAL_SERVER_ERROR, str(exc))
+
+    def _handle_ingest_stream(self) -> None:
+        try:
+            payload = self._read_json()
+            text = str(payload.get("text") or "").strip()
+            if not text:
+                self._send_error(HTTPStatus.BAD_REQUEST, "text is required")
+                return
+            domain = str(payload.get("domain") or "text")
+            source = str(payload.get("source") or "manual")
+
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.send_header("X-Accel-Buffering", "no")
+            self.end_headers()
+
+            from nexus20.extraction import ExtractedTriple, _deduplicate
+            extractor = self.state._extractor
+            triples_accum = []
+            for event in extractor.extract_stream(text, domain=domain, source=source):
+                evt_data = dict(event)
+                if event["type"] == "result":
+                    triples_accum = event["triples"]
+                    evt_data["triples"] = self.state._triples_to_facts_preview(triples_accum)
+                data = json.dumps(_to_jsonable(evt_data), ensure_ascii=False)
+                self.wfile.write(f"data: {data}\n\n".encode("utf-8"))
+                self.wfile.flush()
+
+            if not triples_accum:
+                done_data = json.dumps(_to_jsonable({"type": "done", "elapsed_s": 0}),
+                                       ensure_ascii=False)
+                self.wfile.write(f"data: {done_data}\n\n".encode("utf-8"))
+                self.wfile.flush()
+        except Exception as exc:
+            err = json.dumps({"type": "error", "message": str(exc)}, ensure_ascii=False)
+            try:
+                self.wfile.write(f"data: {err}\n\n".encode("utf-8"))
+                self.wfile.flush()
+            except Exception:
+                pass
 
     def _read_json(self) -> dict:
         length = int(self.headers.get("Content-Length", "0"))
@@ -851,6 +1363,14 @@ def run_web_server(
 ) -> None:
     store_path = Path(store_path) if store_path else DEFAULT_STORE_PATH
     table_path = Path(table_path) if table_path else DEFAULT_TABLE_PATH
+
+    import logging
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(name)s %(levelname)s %(message)s",
+        datefmt="%H:%M:%S",
+    )
+
     print("Initialising NEXUS-20...", flush=True)
     NexusWebHandler.state = _load_state(
         store_path, table_path,

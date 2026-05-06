@@ -4,5 +4,1019 @@
     "relation": "has_job",
     "object": "ent_00002",
     "object_is_entity": true
+  },
+  {
+    "subject": "ent_00003",
+    "relation": "is_called",
+    "object": "ent_00004",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00004",
+    "relation": "is_a",
+    "object": "ent_00005",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "arrived_at",
+    "object": "ent_00007",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "arrival_time",
+    "object": "08:14 AM",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00007",
+    "relation": "humidity",
+    "object": "82%",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "carried",
+    "object": "ent_00008",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00008",
+    "relation": "engraved_with",
+    "object": "ent_00009",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "carried",
+    "object": "ent_00010",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00010",
+    "relation": "has_notches",
+    "object": "ent_00011",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "had_receipt_for",
+    "object": "ent_00012",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00012",
+    "relation": "cost",
+    "object": "42-credit",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00012",
+    "relation": "at_diner",
+    "object": "ent_00013",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "was_to_meet",
+    "object": "ent_00014",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00014",
+    "relation": "had_information_about",
+    "object": "ent_00015",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00014",
+    "relation": "instructed_to_meet_under",
+    "object": "ent_00016",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00016",
+    "relation": "of_apothecary",
+    "object": "ent_00017",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00016",
+    "relation": "across_from",
+    "object": "ent_00018",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00018",
+    "relation": "was_dry_for",
+    "object": "ent_00019",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00020",
+    "relation": "was",
+    "object": "ent_00021",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00020",
+    "relation": "had_collar",
+    "object": "ent_00022",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "fed",
+    "object": "ent_00020",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "fed_with",
+    "object": "ent_00023",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00020",
+    "relation": "ran_toward",
+    "object": "ent_00024",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00024",
+    "relation": "marked_with",
+    "object": "ent_00025",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00026",
+    "relation": "was",
+    "object": "ent_00027",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "is_sister_of",
+    "object": "ent_00014",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "whispered",
+    "object": "ent_00028",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "pointed_to",
+    "object": "ent_00029",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00029",
+    "relation": "was_model",
+    "object": "ent_00030",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00029",
+    "relation": "hovering_near",
+    "object": "ent_00031",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "handed",
+    "object": "ent_00032",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00032",
+    "relation": "had_cover",
+    "object": "ent_00033",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "replied",
+    "object": "ent_00034",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "remembered_first_apartment_room",
+    "object": "402",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00035",
+    "relation": "happened_on",
+    "object": "ent_00036",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "calculated",
+    "object": "2443",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "handed",
+    "object": "ent_00037",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00037",
+    "relation": "was_heavy",
+    "object": "true",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "told_to_hide_medallion",
+    "object": "ent_00038",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "vanished_into",
+    "object": "ent_00039",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00040",
+    "relation": "turned_lens_toward",
+    "object": "ent_00041",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "ran_toward",
+    "object": "ent_00042",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "tucked_medallion_behind",
+    "object": "ent_00043",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00043",
+    "relation": "was_in",
+    "object": "ent_00044",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00043",
+    "relation": "next_to",
+    "object": "ent_00045",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "ducked_into",
+    "object": "ent_00046",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00046",
+    "relation": "shopkeeper_has",
+    "object": "ent_00047",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00046",
+    "relation": "shopkeeper_likes",
+    "object": "ent_00048",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00049",
+    "relation": "knows_name_of",
+    "object": "ent_00006",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00049",
+    "relation": "explained_knowledge_by",
+    "object": "ent_00050",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00051",
+    "relation": "had_handle",
+    "object": "ent_00052",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "heard",
+    "object": "ent_00053",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "still_had",
+    "object": "ent_00032",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "still_had",
+    "object": "ent_00008",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "needed_to_destroy",
+    "object": "ent_00054",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "needed_to_save",
+    "object": "ent_00055",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00046",
+    "relation": "had",
+    "object": "ent_00056",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00046",
+    "relation": "had",
+    "object": "ent_00057",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "checked",
+    "object": "ent_00058",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "time_was",
+    "object": "09:42 AM",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "was_in_sector_7_for",
+    "object": "ent_00059",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "realized_receipt_was_missing",
+    "object": "true",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00060",
+    "relation": "was_from",
+    "object": "ent_00013",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "must_have_dropped_receipt_when",
+    "object": "ent_00061",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00062",
+    "relation": "stepped_in",
+    "object": "ent_00063",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00062",
+    "relation": "held",
+    "object": "ent_00064",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00062",
+    "relation": "addressed",
+    "object": "ent_00065",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00062",
+    "relation": "stated",
+    "object": "ent_00066",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00062",
+    "relation": "stated",
+    "object": "ent_00067",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "came_from",
+    "object": "ent_00068",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00007",
+    "relation": "humidity_contrast",
+    "object": "ent_00069",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00008",
+    "relation": "initials",
+    "object": "ent_00009",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "had_key",
+    "object": "ent_00010",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "had_receipt",
+    "object": "ent_00070",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "purpose_in_sector_7",
+    "object": "ent_00071",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00014",
+    "relation": "contact_for",
+    "object": "ent_00072",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00073",
+    "relation": "description",
+    "object": "ent_00074",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00020",
+    "relation": "collar_color",
+    "object": "ent_00022",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00020",
+    "relation": "indicated_direction",
+    "object": "ent_00024",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "approached_elias",
+    "object": "ent_00075",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00014",
+    "relation": "status",
+    "object": "ent_00076",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00077",
+    "relation": "formula",
+    "object": "ent_00078",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "first_apartment_room",
+    "object": "402",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "calculated_code",
+    "object": "2443",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "stepped_off",
+    "object": "ent_00079",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "arrival_time",
+    "object": "08:14 AM",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00007",
+    "relation": "humidity",
+    "object": "82%",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "carried",
+    "object": "ent_00008",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00008",
+    "relation": "engraved_with",
+    "object": "ent_00080",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "carried",
+    "object": "ent_00010",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00010",
+    "relation": "has_notches",
+    "object": "ent_00011",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "held",
+    "object": "ent_00070",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00070",
+    "relation": "for_meal",
+    "object": "42-credit",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00070",
+    "relation": "from_diner",
+    "object": "ent_00013",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "was_there_to_meet",
+    "object": "ent_00014",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00014",
+    "relation": "supposedly_had_information_about",
+    "object": "ent_00015",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00014",
+    "relation": "told_to_meet",
+    "object": "ent_00081",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00016",
+    "relation": "of_apothecary",
+    "object": "ent_00017",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00016",
+    "relation": "across_from",
+    "object": "ent_00018",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00018",
+    "relation": "has_been_dry_for",
+    "object": "ent_00019",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00020",
+    "relation": "approached",
+    "object": "ent_00041",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00020",
+    "relation": "is_a",
+    "object": "ent_00021",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00020",
+    "relation": "had",
+    "object": "ent_00082",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "fed",
+    "object": "ent_00020",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "fed_with",
+    "object": "ent_00023",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00020",
+    "relation": "ran_toward",
+    "object": "ent_00024",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00024",
+    "relation": "marked_with",
+    "object": "ent_00025",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00026",
+    "relation": "approached",
+    "object": "ent_00041",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00026",
+    "relation": "wore",
+    "object": "ent_00083",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00026",
+    "relation": "is",
+    "object": "ent_00027",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "is_sister_of",
+    "object": "ent_00014",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "whispered",
+    "object": "ent_00028",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "eyes_darting_to",
+    "object": "ent_00029",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00029",
+    "relation": "is_model",
+    "object": "ent_00030",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00029",
+    "relation": "hovering_near",
+    "object": "ent_00031",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "handed",
+    "object": "ent_00041",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "handed",
+    "object": "ent_00084",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00084",
+    "relation": "has_cover",
+    "object": "ent_00033",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "asked_about",
+    "object": "ent_00085",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "replied",
+    "object": "ent_00034",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "remembered",
+    "object": "ent_00086",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00087",
+    "relation": "was_room",
+    "object": "402",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00035",
+    "relation": "happened_on",
+    "object": "ent_00036",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "calculated",
+    "object": "2443",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "handed",
+    "object": "ent_00088",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "told_to_hide",
+    "object": "ent_00088",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "told_to_hide_in",
+    "object": "ent_00089",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00027",
+    "relation": "vanished_into",
+    "object": "ent_00039",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00040",
+    "relation": "turned_lens_toward",
+    "object": "ent_00041",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "ran_toward",
+    "object": "ent_00042",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00042",
+    "relation": "mentioned_by",
+    "object": "ent_00027",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "tucked",
+    "object": "ent_00037",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00037",
+    "relation": "behind",
+    "object": "ent_00043",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00043",
+    "relation": "in",
+    "object": "ent_00044",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00043",
+    "relation": "next_to",
+    "object": "ent_00090",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "ducked_into",
+    "object": "ent_00091",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00091",
+    "relation": "is_named",
+    "object": "ent_00046",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00092",
+    "relation": "has",
+    "object": "ent_00047",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00092",
+    "relation": "has_penchant_for",
+    "object": "ent_00048",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00092",
+    "relation": "looked_up_at",
+    "object": "ent_00041",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00092",
+    "relation": "addressed_as",
+    "object": "ent_00065",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "asked",
+    "object": "ent_00093",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "gripping",
+    "object": "ent_00010",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00049",
+    "relation": "chuckled",
+    "object": "ent_00094",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "left_umbrella",
+    "object": "ent_00095",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00049",
+    "relation": "pointing_to",
+    "object": "ent_00096",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00096",
+    "relation": "has_handle",
+    "object": "ent_00052",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00096",
+    "relation": "leaning_against",
+    "object": "ent_00097",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "heard",
+    "object": "ent_00098",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "realized_he_had",
+    "object": "ent_00032",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "realized_he_had",
+    "object": "ent_00008",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "needed_to_destroy",
+    "object": "ent_00054",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "needed_to_save",
+    "object": "ent_00055",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "saw",
+    "object": "ent_00099",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00099",
+    "relation": "in",
+    "object": "ent_00100",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "saw",
+    "object": "ent_00057",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "checked",
+    "object": "ent_00058",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00101",
+    "relation": "showed_time",
+    "object": "09:42 AM",
+    "object_is_entity": false
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "had_been_in",
+    "object": "ent_00007",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "pockets_felt",
+    "object": "ent_00102",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "realized",
+    "object": "ent_00103",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00060",
+    "relation": "from",
+    "object": "ent_00013",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "must_have_dropped",
+    "object": "ent_00060",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00041",
+    "relation": "dropped_receipt_when",
+    "object": "ent_00061",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00062",
+    "relation": "wore",
+    "object": "ent_00063",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00062",
+    "relation": "holding",
+    "object": "ent_00064",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00062",
+    "relation": "addressed_as",
+    "object": "ent_00065",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00062",
+    "relation": "stated",
+    "object": "ent_00104",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00062",
+    "relation": "stated",
+    "object": "ent_00067",
+    "object_is_entity": true
   }
 ]

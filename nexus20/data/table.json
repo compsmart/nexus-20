@@ -1,5 +1,5 @@
 {
-  "counter": 2,
+  "counter": 104,
   "records": [
     {
       "eid": "ent_00001",
@@ -18,6 +18,924 @@
       "type": "job",
       "aliases": [
         "engineer"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00003",
+      "canonical": "The dog",
+      "type": null,
+      "aliases": [
+        "the dog"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00004",
+      "canonical": "Louis",
+      "type": null,
+      "aliases": [
+        "louis"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00005",
+      "canonical": "dog",
+      "type": null,
+      "aliases": [
+        "dog"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00006",
+      "canonical": "Elias Thorne",
+      "type": null,
+      "aliases": [
+        "elias thorne"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00007",
+      "canonical": "Sector 7",
+      "type": null,
+      "aliases": [
+        "sector 7"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00008",
+      "canonical": "silver flask",
+      "type": null,
+      "aliases": [
+        "silver flask"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00009",
+      "canonical": "M.V.",
+      "type": null,
+      "aliases": [
+        "m v"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00010",
+      "canonical": "brass key",
+      "type": null,
+      "aliases": [
+        "brass key"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00011",
+      "canonical": "three",
+      "type": null,
+      "aliases": [
+        "three"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00012",
+      "canonical": "meal",
+      "type": null,
+      "aliases": [
+        "meal"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00013",
+      "canonical": "The Rusty Bolt",
+      "type": null,
+      "aliases": [
+        "the rusty bolt"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00014",
+      "canonical": "Sloane",
+      "type": null,
+      "aliases": [
+        "sloane"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00015",
+      "canonical": "Veridian Protocol",
+      "type": null,
+      "aliases": [
+        "veridian protocol"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00016",
+      "canonical": "blue neon sign",
+      "type": null,
+      "aliases": [
+        "blue neon sign"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00017",
+      "canonical": "closed",
+      "type": null,
+      "aliases": [
+        "closed"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00018",
+      "canonical": "fountain",
+      "type": null,
+      "aliases": [
+        "fountain"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00019",
+      "canonical": "twelve years",
+      "type": null,
+      "aliases": [
+        "twelve years"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00020",
+      "canonical": "stray dog",
+      "type": null,
+      "aliases": [
+        "stray dog"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00021",
+      "canonical": "wire-haired terrier",
+      "type": null,
+      "aliases": [
+        "wire haired terrier"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00022",
+      "canonical": "red",
+      "type": null,
+      "aliases": [
+        "red"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00023",
+      "canonical": "dried jerky",
+      "type": null,
+      "aliases": [
+        "dried jerky"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00024",
+      "canonical": "alleyway",
+      "type": null,
+      "aliases": [
+        "alleyway"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00025",
+      "canonical": "yellow \"X\"",
+      "type": null,
+      "aliases": [
+        "yellow  x"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00026",
+      "canonical": "woman",
+      "type": null,
+      "aliases": [
+        "woman"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00027",
+      "canonical": "Kira",
+      "type": null,
+      "aliases": [
+        "kira"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00028",
+      "canonical": "Sloane is compromised",
+      "type": null,
+      "aliases": [
+        "sloane is compromised"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00029",
+      "canonical": "security drone",
+      "type": null,
+      "aliases": [
+        "security drone"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00030",
+      "canonical": "VX9",
+      "type": null,
+      "aliases": [
+        "vx9"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00031",
+      "canonical": "streetlamp",
+      "type": null,
+      "aliases": [
+        "streetlamp"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00032",
+      "canonical": "leather-bound notebook",
+      "type": null,
+      "aliases": [
+        "leather bound notebook"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00033",
+      "canonical": "torn",
+      "type": null,
+      "aliases": [
+        "torn"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00034",
+      "canonical": "code is date of Great Solar Flare plus room number of first apartment",
+      "type": null,
+      "aliases": [
+        "code is date of great solar flare plus room number of first apartment"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00035",
+      "canonical": "Great Solar Flare",
+      "type": null,
+      "aliases": [
+        "great solar flare"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00036",
+      "canonical": "August 14, 2041",
+      "type": null,
+      "aliases": [
+        "august 14  2041"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00037",
+      "canonical": "bronze medallion",
+      "type": null,
+      "aliases": [
+        "bronze medallion"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00038",
+      "canonical": "where water used to flow",
+      "type": null,
+      "aliases": [
+        "where water used to flow"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00039",
+      "canonical": "crowd",
+      "type": null,
+      "aliases": [
+        "crowd"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00040",
+      "canonical": "VX9 drone",
+      "type": null,
+      "aliases": [
+        "vx9 drone"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00041",
+      "canonical": "Elias",
+      "type": null,
+      "aliases": [
+        "elias"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00042",
+      "canonical": "dry fountain",
+      "type": null,
+      "aliases": [
+        "dry fountain"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00043",
+      "canonical": "loose stone",
+      "type": null,
+      "aliases": [
+        "loose stone"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00044",
+      "canonical": "fountain's base",
+      "type": null,
+      "aliases": [
+        "fountain s base"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00045",
+      "canonical": "green glass bottle",
+      "type": null,
+      "aliases": [
+        "green glass bottle"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00046",
+      "canonical": "Silas\u2019s Rare Curios",
+      "type": null,
+      "aliases": [
+        "silas s rare curios"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00047",
+      "canonical": "glass eye",
+      "type": null,
+      "aliases": [
+        "glass eye"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00048",
+      "canonical": "peppermint tea",
+      "type": null,
+      "aliases": [
+        "peppermint tea"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00049",
+      "canonical": "Silas",
+      "type": null,
+      "aliases": [
+        "silas"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00050",
+      "canonical": "umbrella left three years ago",
+      "type": null,
+      "aliases": [
+        "umbrella left three years ago"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00051",
+      "canonical": "umbrella",
+      "type": null,
+      "aliases": [
+        "umbrella"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00052",
+      "canonical": "duck-head",
+      "type": null,
+      "aliases": [
+        "duck head"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00053",
+      "canonical": "thud of boots",
+      "type": null,
+      "aliases": [
+        "thud of boots"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00054",
+      "canonical": "notebook",
+      "type": null,
+      "aliases": [
+        "notebook"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00055",
+      "canonical": "flask",
+      "type": null,
+      "aliases": [
+        "flask"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00056",
+      "canonical": "iron stove",
+      "type": null,
+      "aliases": [
+        "iron stove"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00057",
+      "canonical": "bucket of sand",
+      "type": null,
+      "aliases": [
+        "bucket of sand"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00058",
+      "canonical": "watch",
+      "type": null,
+      "aliases": [
+        "watch"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00059",
+      "canonical": "less than two hours",
+      "type": null,
+      "aliases": [
+        "less than two hours"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00060",
+      "canonical": "receipt",
+      "type": null,
+      "aliases": [
+        "receipt"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00061",
+      "canonical": "fed the dog",
+      "type": null,
+      "aliases": [
+        "fed the dog"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00062",
+      "canonical": "man",
+      "type": null,
+      "aliases": [
+        "man"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00063",
+      "canonical": "grey suit",
+      "type": null,
+      "aliases": [
+        "grey suit"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00064",
+      "canonical": "identification scanner",
+      "type": null,
+      "aliases": [
+        "identification scanner"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00065",
+      "canonical": "Mr. Thorne",
+      "type": null,
+      "aliases": [
+        "mr  thorne"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00066",
+      "canonical": "found your receipt near the alleyway",
+      "type": null,
+      "aliases": [
+        "found your receipt near the alleyway"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00067",
+      "canonical": "You've been a very busy man this morning",
+      "type": null,
+      "aliases": [
+        "you ve been a very busy man this morning"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00068",
+      "canonical": "Upper Rim",
+      "type": null,
+      "aliases": [
+        "upper rim"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00069",
+      "canonical": "sterile air",
+      "type": null,
+      "aliases": [
+        "sterile air"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00070",
+      "canonical": "crumpled receipt",
+      "type": null,
+      "aliases": [
+        "crumpled receipt"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00071",
+      "canonical": "meet contact",
+      "type": null,
+      "aliases": [
+        "meet contact"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00072",
+      "canonical": "Veridian Protocol info",
+      "type": null,
+      "aliases": [
+        "veridian protocol info"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00073",
+      "canonical": "meeting_spot",
+      "type": null,
+      "aliases": [
+        "meeting spot"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00074",
+      "canonical": "under blue neon sign of closed apothecary",
+      "type": null,
+      "aliases": [
+        "under blue neon sign of closed apothecary"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00075",
+      "canonical": "despite heat",
+      "type": null,
+      "aliases": [
+        "despite heat"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00076",
+      "canonical": "compromised",
+      "type": null,
+      "aliases": [
+        "compromised"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00077",
+      "canonical": "code_calculation",
+      "type": null,
+      "aliases": [
+        "code calculation"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00078",
+      "canonical": "Great Solar Flare date + first apartment room number",
+      "type": null,
+      "aliases": [
+        "great solar flare date   first apartment room number"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00079",
+      "canonical": "mag-lev",
+      "type": null,
+      "aliases": [
+        "mag lev"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00080",
+      "canonical": "initials \"M.V.\"",
+      "type": null,
+      "aliases": [
+        "initials  m v"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00081",
+      "canonical": "under blue neon sign",
+      "type": null,
+      "aliases": [
+        "under blue neon sign"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00082",
+      "canonical": "red collar",
+      "type": null,
+      "aliases": [
+        "red collar"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00083",
+      "canonical": "heavy wool trench coat",
+      "type": null,
+      "aliases": [
+        "heavy wool trench coat"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00084",
+      "canonical": "small leather-bound notebook",
+      "type": null,
+      "aliases": [
+        "small leather bound notebook"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00085",
+      "canonical": "code",
+      "type": null,
+      "aliases": [
+        "code"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00086",
+      "canonical": "first apartment",
+      "type": null,
+      "aliases": [
+        "first apartment"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00087",
+      "canonical": "Elias's first apartment",
+      "type": null,
+      "aliases": [
+        "elias s first apartment"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00088",
+      "canonical": "heavy bronze medallion",
+      "type": null,
+      "aliases": [
+        "heavy bronze medallion"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00089",
+      "canonical": "place where water used to flow",
+      "type": null,
+      "aliases": [
+        "place where water used to flow"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00090",
+      "canonical": "discarded green glass bottle",
+      "type": null,
+      "aliases": [
+        "discarded green glass bottle"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00091",
+      "canonical": "nearby shop",
+      "type": null,
+      "aliases": [
+        "nearby shop"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00092",
+      "canonical": "shopkeeper",
+      "type": null,
+      "aliases": [
+        "shopkeeper"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00093",
+      "canonical": "How do you know my name?",
+      "type": null,
+      "aliases": [
+        "how do you know my name"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00094",
+      "canonical": "Elias left umbrella",
+      "type": null,
+      "aliases": [
+        "elias left umbrella"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00095",
+      "canonical": "three years ago",
+      "type": null,
+      "aliases": [
+        "three years ago"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00096",
+      "canonical": "black umbrella",
+      "type": null,
+      "aliases": [
+        "black umbrella"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00097",
+      "canonical": "wall",
+      "type": null,
+      "aliases": [
+        "wall"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00098",
+      "canonical": "heavy thud of boots",
+      "type": null,
+      "aliases": [
+        "heavy thud of boots"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00099",
+      "canonical": "small iron stove",
+      "type": null,
+      "aliases": [
+        "small iron stove"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00100",
+      "canonical": "corner",
+      "type": null,
+      "aliases": [
+        "corner"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00101",
+      "canonical": "Elias's watch",
+      "type": null,
+      "aliases": [
+        "elias s watch"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00102",
+      "canonical": "lighter",
+      "type": null,
+      "aliases": [
+        "lighter"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00103",
+      "canonical": "receipt was missing",
+      "type": null,
+      "aliases": [
+        "receipt was missing"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00104",
+      "canonical": "We found your receipt near the alleyway",
+      "type": null,
+      "aliases": [
+        "we found your receipt near the alleyway"
       ],
       "context": {}
     }

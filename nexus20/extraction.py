@@ -16,6 +16,7 @@ from __future__ import annotations
 import html
 import html.parser
 import json
+import logging
 import os
 import re
 import time
@@ -25,40 +26,16 @@ from typing import Optional
 from urllib.error import URLError
 from urllib.parse import quote, urlparse
 
+logger = logging.getLogger("nexus20.extraction")
+
 
 # ── prompts ───────────────────────────────────────────────────────────────────
 
-_PASS1 = """You are a precise knowledge extractor. Extract ALL explicit factual triples from the text below.
+from .canonicalizer import CANONICAL_RELATIONS, build_constrained_extraction_prompt, build_constrained_enrichment_prompt
 
-For each fact output a JSON object with these fields:
-  subject    – named entity or actor
-  relation   – short snake_case relationship (e.g. founded_by, born_in, ceo_of)
-  object     – named entity, value, or literal (years, numbers are fine as strings)
-  confidence – float 0–1 (1.0 for stated facts, 0.7–0.9 for near-certain inferences)
+_PASS1 = build_constrained_extraction_prompt(CANONICAL_RELATIONS)
 
-Output a JSON array. Extract as many facts as possible.
-
-Text:
-{text}
-
-JSON array:"""
-
-_PASS2 = """You are a knowledge enrichment specialist.
-Below is a text and the explicit facts already extracted from it.
-
-Find facts that were MISSED, IMPLIED, or can be DERIVED by chaining the explicit facts.
-Derive multi-hop facts where the chain is clear (up to 7 hops).
-Do NOT repeat already extracted facts.
-
-Output a JSON array of additional facts (same format: subject, relation, object, confidence).
-
-Text:
-{text}
-
-Already extracted facts:
-{existing}
-
-Additional JSON array:"""
+_PASS2 = build_constrained_enrichment_prompt(CANONICAL_RELATIONS)
 
 
 # ── dataclass ─────────────────────────────────────────────────────────────────
@@ -91,30 +68,60 @@ def is_likely_literal(s: str) -> bool:
 
 def _parse_json_triples(raw: str, domain: str = "", source: str = "") -> list[ExtractedTriple]:
     raw = re.sub(r"```(?:json)?", "", raw).strip()
-    match = re.search(r"\[.*\]", raw, re.DOTALL)
-    if not match:
+
+    # Find the first '[' and try to decode from there using json.JSONDecoder
+    # This avoids catastrophic backtracking from re.search(r"\[.*\]", raw, re.DOTALL)
+    # on huge (100K+) responses.
+    start = raw.find("[")
+    if start == -1:
+        logger.warning("parse_json_triples: no '[' found in %d-char response: %.300s",
+                       len(raw), raw[:300])
         return []
+
+    decoder = json.JSONDecoder()
+    items = None
+
+    # Try decoding from the first '[' — handles both compact and pretty-printed JSON
     try:
-        items = json.loads(match.group())
+        items, _ = decoder.raw_decode(raw, start)
     except (json.JSONDecodeError, ValueError):
+        # Fallback: try stripping trailing content after last ']'
+        end = raw.rfind("]")
+        if end <= start:
+            logger.warning("parse_json_triples: no matching ']' in %d-char response: %.300s",
+                           len(raw), raw[:300])
+            return []
+        try:
+            items = json.loads(raw[start:end + 1])
+        except (json.JSONDecodeError, ValueError) as exc:
+            logger.warning("parse_json_triples: JSON decode failed: %s | response: %d chars, "
+                           "first 300: %.300s", exc, len(raw), raw[:300])
+            return []
+
+    if not isinstance(items, list):
+        logger.warning("parse_json_triples: decoded value is %s, not list", type(items).__name__)
         return []
+
     out: list[ExtractedTriple] = []
+    skipped = 0
     for item in items:
         if not isinstance(item, dict):
             continue
         subj = str(item.get("subject") or "").strip()
-        # accept both "relation" and legacy "predicate" keys
         rel = str(item.get("relation") or item.get("predicate") or "").strip()
         obj = str(item.get("object") or "").strip()
         if not (subj and rel and obj):
+            skipped += 1
             continue
-        rel = re.sub(r"\s+", "_", rel.lower())  # normalise to snake_case
+        rel = re.sub(r"\s+", "_", rel.lower())
         try:
             conf = float(item.get("confidence", 1.0))
         except (TypeError, ValueError):
             conf = 1.0
         out.append(ExtractedTriple(subject=subj, relation=rel, object=obj,
                                    confidence=conf, source=source, domain=domain))
+    if skipped:
+        logger.info("parse_json_triples: %d items parsed, %d skipped (missing fields)", len(out), skipped)
     return out
 
 
@@ -253,15 +260,21 @@ class GeminiExtractor:
         last_err: Optional[Exception] = None
         for attempt in range(max_attempts):
             try:
+                logger.info("Gemini _call attempt %d/%d (model=%s, prompt=%d chars)",
+                            attempt + 1, max_attempts, self.model_name, len(prompt))
                 response = client.models.generate_content(
                     model=self.model_name,
                     contents=prompt,
                     config=types.GenerateContentConfig(temperature=0.0),
                 )
-                return response.text or ""
+                text = response.text or ""
+                logger.info("Gemini _call response: %d chars | %.200s",
+                            len(text), text[:200])
+                return text
             except Exception as e:
                 last_err = e
                 msg = str(e).upper()
+                logger.warning("Gemini _call attempt %d failed: %s", attempt + 1, e)
                 transient = any(s in msg for s in (
                     "503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED",
                     "DEADLINE", "INTERNAL", "QUOTA"))
@@ -275,8 +288,10 @@ class GeminiExtractor:
 
     def extract(self, text: str, *, domain: str = "", source: str = "") -> list[ExtractedTriple]:
         """Two-pass extraction. Returns deduplicated list."""
+        logger.info("extract: starting 2-pass extraction (%d chars, domain=%s)", len(text), domain)
         raw1 = self._call(_PASS1.format(text=text))
         pass1 = _parse_json_triples(raw1, domain=domain, source=source)
+        logger.info("extract: pass 1 → %d triples from %d-char response", len(pass1), len(raw1))
 
         existing_json = json.dumps(
             [{"subject": t.subject, "relation": t.relation, "object": t.object}
@@ -285,8 +300,79 @@ class GeminiExtractor:
         )
         raw2 = self._call(_PASS2.format(text=text, existing=existing_json))
         pass2 = _parse_json_triples(raw2, domain=domain, source=source)
+        logger.info("extract: pass 2 → %d triples from %d-char response", len(pass2), len(raw2))
 
         merged = _deduplicate(pass1 + pass2)
         if self.min_confidence > 0.0:
             merged = [t for t in merged if t.confidence >= self.min_confidence]
+        logger.info("extract: final → %d triples (after dedup + confidence filter)", len(merged))
         return merged
+
+    def extract_stream(self, text: str, *, domain: str = "", source: str = ""):
+        """Two-pass extraction yielding SSE-style progress events.
+
+        Yields dicts:
+          {"type": "stage", "pass": 1|2}
+          {"type": "chunk", "text": "..."}          – streamed text fragment
+          {"type": "raw", "pass": 1|2, "text": "..."} – complete raw response
+          {"type": "triples", "pass": 1|2, "count": N}
+          {"type": "result", "triples": [...]}
+          {"type": "error", "message": "..."}
+          {"type": "done", "elapsed_s": ...}
+        """
+        import random as _random
+        start = time.monotonic()
+        client = self._get_client()
+        from google.genai import types as _types
+
+        for pass_num in (1, 2):
+            yield {"type": "stage", "pass": pass_num}
+            prompt = (_PASS1 if pass_num == 1 else _PASS2).format(
+                text=text,
+                existing=json.dumps(
+                    [{"subject": t.subject, "relation": t.relation, "object": t.object}
+                     for t in (pass1 if pass_num > 1 else [])],
+                    indent=2,
+                ) if pass_num > 1 else "",
+            )
+
+            raw_chunks: list[str] = []
+            for attempt in range(6):
+                try:
+                    stream = client.models.generate_content_stream(
+                        model=self.model_name,
+                        contents=prompt,
+                        config=_types.GenerateContentConfig(temperature=0.0),
+                    )
+                    for chunk in stream:
+                        txt = chunk.text or ""
+                        if txt:
+                            raw_chunks.append(txt)
+                            yield {"type": "chunk", "text": txt}
+                    break
+                except Exception as e:
+                    msg = str(e).upper()
+                    transient = any(s in msg for s in (
+                        "503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED",
+                        "DEADLINE", "INTERNAL", "QUOTA"))
+                    if not transient or attempt >= 5:
+                        yield {"type": "error", "message": str(e)}
+                        return
+                    delay = min(30.0, 1.5 * (2 ** attempt)) + _random.uniform(0, 1.0)
+                    time.sleep(delay)
+
+            raw = "".join(raw_chunks)
+            yield {"type": "raw", "pass": pass_num, "text": raw}
+
+            if pass_num == 1:
+                pass1 = _parse_json_triples(raw, domain=domain, source=source)
+                yield {"type": "triples", "pass": 1, "count": len(pass1)}
+            else:
+                pass2 = _parse_json_triples(raw, domain=domain, source=source)
+                yield {"type": "triples", "pass": 2, "count": len(pass2)}
+
+        merged = _deduplicate(pass1 + pass2)
+        if self.min_confidence > 0.0:
+            merged = [t for t in merged if t.confidence >= self.min_confidence]
+        yield {"type": "result", "triples": merged}
+        yield {"type": "done", "elapsed_s": round(time.monotonic() - start, 2)}

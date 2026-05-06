@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NEXUS Neural Navigator</title>
+    <link rel="stylesheet" href="/neural/static/navigator.css" />
+  </head>
+  <body>
+    <canvas id="neuralCanvas"></canvas>
+
+    <!-- Scan-line overlay -->
+    <div class="scanlines"></div>
+
+    <!-- Top HUD bar -->
+    <header class="hud-top">
+      <div class="hud-top-left">
+        <span class="hud-logo">NEXUS</span>
+        <span class="hud-sub">Neural Navigator</span>
+      </div>
+      <div class="hud-top-center">
+        <div class="query-bar">
+          <input id="queryInput" type="text" placeholder="Query memory..." autocomplete="off" />
+          <button id="queryBtn" type="button" title="Run query">
+            <svg viewBox="0 0 24 24"><path d="M5 12h12M13 6l6 6-6 6"/></svg>
+          </button>
+          <label class="autofly-toggle" title="Auto-fly to result neurons">
+            <input id="autoFlyToggle" type="checkbox" checked />
+            <span class="autofly-label">AUTO</span>
+          </label>
+        </div>
+      </div>
+      <div class="hud-top-right">
+        <div class="hud-stats" id="hudStats">
+          <span class="stat-pill">Loading...</span>
+        </div>
+        <a href="/" class="hud-link" title="Back to NEXUS-20">HOME</a>
+      </div>
+    </header>
+
+    <!-- Search panel (left) -->
+    <aside class="search-panel" id="searchPanel">
+      <div class="search-panel-head">
+        <span class="search-title">MEMORY SEARCH</span>
+        <button class="panel-close" id="searchPanelClose" type="button">&times;</button>
+      </div>
+      <div class="search-input-wrap">
+        <input id="searchInput" type="text" placeholder="Search entities & facts..." autocomplete="off" />
+      </div>
+      <div class="search-filters" id="searchFilters">
+        <button class="search-filter active" data-filter="all">All</button>
+        <button class="search-filter" data-filter="entities">Entities</button>
+        <button class="search-filter" data-filter="facts">Facts</button>
+      </div>
+      <div class="search-results" id="searchResults">
+        <div class="search-empty">Type to search memories</div>
+      </div>
+    </aside>
+
+    <!-- Detail panel (right) -->
+    <aside class="detail-panel" id="detailPanel">
+      <div class="detail-panel-head">
+        <span class="detail-title" id="detailTitle">Entity</span>
+        <button class="panel-close" id="detailPanelClose" type="button">&times;</button>
+      </div>
+      <div class="detail-body" id="detailBody">
+        <div class="detail-empty">Click a neuron to inspect</div>
+      </div>
+    </aside>
+
+    <!-- Minimap (bottom-right) -->
+    <div class="minimap" id="minimap">
+      <canvas id="minimapCanvas"></canvas>
+    </div>
+
+    <!-- Animation mode selector (bottom-left) -->
+    <div class="anim-mode-bar" id="animModeBar">
+      <span class="anim-mode-label">ANIM</span>
+      <button class="anim-mode-btn active" data-mode="impulse" title="Neural Impulse">&#9889;</button>
+      <button class="anim-mode-btn" data-mode="tunnel" title="Quantum Tunnel">&#9740;</button>
+      <button class="anim-mode-btn" data-mode="trace" title="Synapse Trace">&#10697;</button>
+      <button class="anim-mode-btn" data-mode="orbital" title="Orbital Sweep">&#10548;</button>
+      <button class="anim-mode-btn" data-mode="warp" title="Zoom-Warp">&#8862;</button>
+    </div>
+
+    <!-- Ingest bar (bottom center) -->
+    <div class="ingest-bar" id="ingestBar">
+      <input id="ingestInput" type="text" placeholder="Paste text to extract memories..." autocomplete="off" />
+      <button id="ingestPreviewBtn" type="button" title="Preview extraction">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h12M4 17h8"/></svg>
+      </button>
+      <button id="ingestBtn" type="button" title="Ingest to memory">
+        <svg viewBox="0 0 24 24"><path d="M4 4h16v5H4zM4 15h16v5H4zM8 9v6M16 9v6"/></svg>
+      </button>
+    </div>
+
+    <!-- Ingest preview (floating above ingest bar) -->
+    <div class="ingest-preview" id="ingestPreview" style="display:none">
+      <div class="ingest-preview-head">
+        <span id="ingestPreviewTitle">Extracted triples</span>
+        <button class="panel-close" id="ingestPreviewClose" type="button">&times;</button>
+      </div>
+      <div class="ingest-progress" id="ingestProgress" style="display:none">
+        <div class="ingest-progress-bar"><div class="ingest-progress-fill" id="ingestProgressFill"></div></div>
+        <span class="ingest-progress-label" id="ingestProgressLabel">Extracting...</span>
+        <span class="ingest-progress-timer" id="ingestProgressTimer">0.0s</span>
+      </div>
+      <div class="ingest-preview-body" id="ingestPreviewBody"></div>
+      <div class="ingest-preview-actions">
+        <input id="ingestDomain" type="text" placeholder="domain (e.g. company)" />
+        <button id="ingestCommitBtn" class="btn-primary" type="button">Ingest to Memory</button>
+      </div>
+    </div>
+
+    <!-- Context menu (shown on right-click) -->
+    <div class="context-menu" id="contextMenu" style="display:none">
+      <button class="ctx-item" data-action="edit">Edit</button>
+      <button class="ctx-item ctx-danger" data-action="delete">Delete</button>
+      <button class="ctx-item" data-action="probe">Probe</button>
+      <button class="ctx-item" data-action="add-fact">Add Fact</button>
+    </div>
+
+    <!-- Modal overlay -->
+    <div class="modal-overlay" id="modalOverlay" style="display:none">
+      <div class="modal" id="modal">
+        <div class="modal-head">
+          <span class="modal-title" id="modalTitle">Edit</span>
+          <button class="panel-close" id="modalClose" type="button">&times;</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="modalCancel" type="button">Cancel</button>
+          <button class="btn-primary" id="modalSave" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Query result floating card -->
+    <div class="query-result-card" id="queryResultCard" style="display:none">
+      <div class="qrc-head">
+        <span id="qrcType" class="qrc-type">Answer</span>
+        <button class="panel-close" id="qrcClose" type="button">&times;</button>
+      </div>
+      <div class="qrc-body" id="qrcBody"></div>
+    </div>
+
+    <!-- Toast notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Dev panel (toggle with Ctrl+Shift+D or button) -->
+    <div class="dev-panel" id="devPanel">
+      <div class="dev-panel-head">
+        <span class="dev-panel-title">DEV LOG</span>
+        <button class="panel-close" id="devPanelClose" type="button">&times;</button>
+      </div>
+      <div class="dev-panel-body" id="devPanelBody"></div>
+    </div>
+
+    <!-- Dev panel toggle button -->
+    <button class="dev-panel-toggle" id="devPanelToggle" type="button" title="Toggle dev panel (Ctrl+Shift+D)">&lt;/&gt;</button>
+
+    <!-- Quick-add buttons -->
+    <div class="quick-add-bar">
+      <button class="quick-add-btn" id="addEntityBtn" type="button" title="Add Entity">+E</button>
+      <button class="quick-add-btn" id="addFactBtn" type="button" title="Add Fact">+F</button>
+    </div>
+
+    <script src="/neural/static/graph.js"></script>
+    <script src="/neural/static/layout.js"></script>
+    <script src="/neural/static/renderer.js"></script>
+    <script src="/neural/static/animator.js"></script>
+    <script src="/neural/static/mutations.js"></script>
+    <script src="/neural/static/hud.js"></script>
+    <script src="/neural/static/navigator.js"></script>
+  </body>
+</html>

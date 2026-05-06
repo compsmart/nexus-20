@@ -1,0 +1,722 @@
+{
+  "experiment": "p1-probabilistic-scale",
+  "verdict": "PARTIAL",
+  "results": [
+    {
+      "conditioning": "bigram",
+      "n_contexts": 100,
+      "vocab_size": 200,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.9567,
+      "top1_std": 0.0125,
+      "top5_mean": 1.0,
+      "spearman_mean": 0.798,
+      "spearman_std": 0.0232,
+      "elapsed_s": 0.4,
+      "seeds": [
+        {
+          "n_contexts": 100,
+          "vocab_size": 200,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 42,
+          "top1_accuracy": 0.97,
+          "top5_accuracy": 1.0,
+          "mean_spearman": 0.766,
+          "top1_correct": 97,
+          "top1_total": 100
+        },
+        {
+          "n_contexts": 100,
+          "vocab_size": 200,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 17,
+          "top1_accuracy": 0.96,
+          "top5_accuracy": 1.0,
+          "mean_spearman": 0.808,
+          "top1_correct": 96,
+          "top1_total": 100
+        },
+        {
+          "n_contexts": 100,
+          "vocab_size": 200,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 99,
+          "top1_accuracy": 0.94,
+          "top5_accuracy": 1.0,
+          "mean_spearman": 0.82,
+          "top1_correct": 94,
+          "top1_total": 100
+        }
+      ]
+    },
+    {
+      "conditioning": "bigram",
+      "n_contexts": 100,
+      "vocab_size": 1000,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.9467,
+      "top1_std": 0.0094,
+      "top5_mean": 0.9967,
+      "spearman_mean": 0.7793,
+      "spearman_std": 0.0115,
+      "elapsed_s": 0.76,
+      "seeds": [
+        {
+          "n_contexts": 100,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 42,
+          "top1_accuracy": 0.96,
+          "top5_accuracy": 0.99,
+          "mean_spearman": 0.794,
+          "top1_correct": 96,
+          "top1_total": 100
+        },
+        {
+          "n_contexts": 100,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 17,
+          "top1_accuracy": 0.94,
+          "top5_accuracy": 1.0,
+          "mean_spearman": 0.778,
+          "top1_correct": 94,
+          "top1_total": 100
+        },
+        {
+          "n_contexts": 100,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 99,
+          "top1_accuracy": 0.94,
+          "top5_accuracy": 1.0,
+          "mean_spearman": 0.766,
+          "top1_correct": 94,
+          "top1_total": 100
+        }
+      ]
+    },
+    {
+      "conditioning": "bigram",
+      "n_contexts": 100,
+      "vocab_size": 5000,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.9233,
+      "top1_std": 0.0047,
+      "top5_mean": 0.99,
+      "spearman_mean": 0.786,
+      "spearman_std": 0.0294,
+      "elapsed_s": 2.85,
+      "seeds": [
+        {
+          "n_contexts": 100,
+          "vocab_size": 5000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 42,
+          "top1_accuracy": 0.92,
+          "top5_accuracy": 0.98,
+          "mean_spearman": 0.822,
+          "top1_correct": 92,
+          "top1_total": 100
+        },
+        {
+          "n_contexts": 100,
+          "vocab_size": 5000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 17,
+          "top1_accuracy": 0.92,
+          "top5_accuracy": 0.99,
+          "mean_spearman": 0.75,
+          "top1_correct": 92,
+          "top1_total": 100
+        },
+        {
+          "n_contexts": 100,
+          "vocab_size": 5000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 99,
+          "top1_accuracy": 0.93,
+          "top5_accuracy": 1.0,
+          "mean_spearman": 0.786,
+          "top1_correct": 93,
+          "top1_total": 100
+        }
+      ]
+    },
+    {
+      "conditioning": "bigram",
+      "n_contexts": 200,
+      "vocab_size": 200,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.7817,
+      "top1_std": 0.0225,
+      "top5_mean": 0.98,
+      "spearman_mean": 0.712,
+      "spearman_std": 0.0157,
+      "elapsed_s": 0.73,
+      "seeds": [
+        {
+          "n_contexts": 200,
+          "vocab_size": 200,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 42,
+          "top1_accuracy": 0.755,
+          "top5_accuracy": 0.995,
+          "mean_spearman": 0.698,
+          "top1_correct": 151,
+          "top1_total": 200
+        },
+        {
+          "n_contexts": 200,
+          "vocab_size": 200,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 17,
+          "top1_accuracy": 0.81,
+          "top5_accuracy": 0.97,
+          "mean_spearman": 0.704,
+          "top1_correct": 162,
+          "top1_total": 200
+        },
+        {
+          "n_contexts": 200,
+          "vocab_size": 200,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 99,
+          "top1_accuracy": 0.78,
+          "top5_accuracy": 0.975,
+          "mean_spearman": 0.734,
+          "top1_correct": 156,
+          "top1_total": 200
+        }
+      ]
+    },
+    {
+      "conditioning": "bigram",
+      "n_contexts": 200,
+      "vocab_size": 1000,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.6817,
+      "top1_std": 0.0262,
+      "top5_mean": 0.9133,
+      "spearman_mean": 0.7273,
+      "spearman_std": 0.0244,
+      "elapsed_s": 1.15,
+      "seeds": [
+        {
+          "n_contexts": 200,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 42,
+          "top1_accuracy": 0.645,
+          "top5_accuracy": 0.9,
+          "mean_spearman": 0.695,
+          "top1_correct": 129,
+          "top1_total": 200
+        },
+        {
+          "n_contexts": 200,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 17,
+          "top1_accuracy": 0.695,
+          "top5_accuracy": 0.92,
+          "mean_spearman": 0.733,
+          "top1_correct": 139,
+          "top1_total": 200
+        },
+        {
+          "n_contexts": 200,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 99,
+          "top1_accuracy": 0.705,
+          "top5_accuracy": 0.92,
+          "mean_spearman": 0.754,
+          "top1_correct": 141,
+          "top1_total": 200
+        }
+      ]
+    },
+    {
+      "conditioning": "bigram",
+      "n_contexts": 200,
+      "vocab_size": 5000,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.5433,
+      "top1_std": 0.0225,
+      "top5_mean": 0.785,
+      "spearman_mean": 0.725,
+      "spearman_std": 0.0093,
+      "elapsed_s": 3.87,
+      "seeds": [
+        {
+          "n_contexts": 200,
+          "vocab_size": 5000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 42,
+          "top1_accuracy": 0.515,
+          "top5_accuracy": 0.77,
+          "mean_spearman": 0.73,
+          "top1_correct": 103,
+          "top1_total": 200
+        },
+        {
+          "n_contexts": 200,
+          "vocab_size": 5000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 17,
+          "top1_accuracy": 0.545,
+          "top5_accuracy": 0.785,
+          "mean_spearman": 0.712,
+          "top1_correct": 109,
+          "top1_total": 200
+        },
+        {
+          "n_contexts": 200,
+          "vocab_size": 5000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 99,
+          "top1_accuracy": 0.57,
+          "top5_accuracy": 0.8,
+          "mean_spearman": 0.733,
+          "top1_correct": 114,
+          "top1_total": 200
+        }
+      ]
+    },
+    {
+      "conditioning": "bigram",
+      "n_contexts": 500,
+      "vocab_size": 200,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.3373,
+      "top1_std": 0.018,
+      "top5_mean": 0.7807,
+      "spearman_mean": 0.5401,
+      "spearman_std": 0.0169,
+      "elapsed_s": 1.74,
+      "seeds": [
+        {
+          "n_contexts": 500,
+          "vocab_size": 200,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 42,
+          "top1_accuracy": 0.336,
+          "top5_accuracy": 0.786,
+          "mean_spearman": 0.5264,
+          "top1_correct": 168,
+          "top1_total": 500
+        },
+        {
+          "n_contexts": 500,
+          "vocab_size": 200,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 17,
+          "top1_accuracy": 0.36,
+          "top5_accuracy": 0.802,
+          "mean_spearman": 0.564,
+          "top1_correct": 180,
+          "top1_total": 500
+        },
+        {
+          "n_contexts": 500,
+          "vocab_size": 200,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 99,
+          "top1_accuracy": 0.316,
+          "top5_accuracy": 0.754,
+          "mean_spearman": 0.53,
+          "top1_correct": 158,
+          "top1_total": 500
+        }
+      ]
+    },
+    {
+      "conditioning": "bigram",
+      "n_contexts": 500,
+      "vocab_size": 1000,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.2173,
+      "top1_std": 0.0164,
+      "top5_mean": 0.5013,
+      "spearman_mean": 0.5496,
+      "spearman_std": 0.0112,
+      "elapsed_s": 2.31,
+      "seeds": [
+        {
+          "n_contexts": 500,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 42,
+          "top1_accuracy": 0.202,
+          "top5_accuracy": 0.494,
+          "mean_spearman": 0.56,
+          "top1_correct": 101,
+          "top1_total": 500
+        },
+        {
+          "n_contexts": 500,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 17,
+          "top1_accuracy": 0.24,
+          "top5_accuracy": 0.516,
+          "mean_spearman": 0.534,
+          "top1_correct": 120,
+          "top1_total": 500
+        },
+        {
+          "n_contexts": 500,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 99,
+          "top1_accuracy": 0.21,
+          "top5_accuracy": 0.494,
+          "mean_spearman": 0.5548,
+          "top1_correct": 105,
+          "top1_total": 500
+        }
+      ]
+    },
+    {
+      "conditioning": "bigram",
+      "n_contexts": 500,
+      "vocab_size": 5000,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.1107,
+      "top1_std": 0.0066,
+      "top5_mean": 0.264,
+      "spearman_mean": 0.5389,
+      "spearman_std": 0.0111,
+      "elapsed_s": 6.72,
+      "seeds": [
+        {
+          "n_contexts": 500,
+          "vocab_size": 5000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 42,
+          "top1_accuracy": 0.12,
+          "top5_accuracy": 0.278,
+          "mean_spearman": 0.5236,
+          "top1_correct": 60,
+          "top1_total": 500
+        },
+        {
+          "n_contexts": 500,
+          "vocab_size": 5000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 17,
+          "top1_accuracy": 0.106,
+          "top5_accuracy": 0.262,
+          "mean_spearman": 0.5436,
+          "top1_correct": 53,
+          "top1_total": 500
+        },
+        {
+          "n_contexts": 500,
+          "vocab_size": 5000,
+          "dim": 4096,
+          "n_continuations": 4,
+          "seed": 99,
+          "top1_accuracy": 0.106,
+          "top5_accuracy": 0.252,
+          "mean_spearman": 0.5496,
+          "top1_correct": 53,
+          "top1_total": 500
+        }
+      ]
+    },
+    {
+      "conditioning": "trigram",
+      "n_contexts": 100,
+      "vocab_size": 200,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.9833,
+      "top1_std": 0.0125,
+      "elapsed_s": 0.25,
+      "seeds": [
+        {
+          "conditioning": "trigram",
+          "n_contexts": 100,
+          "vocab_size": 200,
+          "dim": 4096,
+          "seed": 42,
+          "top1_accuracy": 0.97,
+          "correct": 97,
+          "total": 100
+        },
+        {
+          "conditioning": "trigram",
+          "n_contexts": 100,
+          "vocab_size": 200,
+          "dim": 4096,
+          "seed": 17,
+          "top1_accuracy": 1.0,
+          "correct": 100,
+          "total": 100
+        },
+        {
+          "conditioning": "trigram",
+          "n_contexts": 100,
+          "vocab_size": 200,
+          "dim": 4096,
+          "seed": 99,
+          "top1_accuracy": 0.98,
+          "correct": 98,
+          "total": 100
+        }
+      ]
+    },
+    {
+      "conditioning": "trigram",
+      "n_contexts": 100,
+      "vocab_size": 1000,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.9967,
+      "top1_std": 0.0047,
+      "elapsed_s": 0.55,
+      "seeds": [
+        {
+          "conditioning": "trigram",
+          "n_contexts": 100,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "seed": 42,
+          "top1_accuracy": 0.99,
+          "correct": 99,
+          "total": 100
+        },
+        {
+          "conditioning": "trigram",
+          "n_contexts": 100,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "seed": 17,
+          "top1_accuracy": 1.0,
+          "correct": 100,
+          "total": 100
+        },
+        {
+          "conditioning": "trigram",
+          "n_contexts": 100,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "seed": 99,
+          "top1_accuracy": 1.0,
+          "correct": 100,
+          "total": 100
+        }
+      ]
+    },
+    {
+      "conditioning": "trigram",
+      "n_contexts": 200,
+      "vocab_size": 200,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.9283,
+      "top1_std": 0.0024,
+      "elapsed_s": 0.41,
+      "seeds": [
+        {
+          "conditioning": "trigram",
+          "n_contexts": 200,
+          "vocab_size": 200,
+          "dim": 4096,
+          "seed": 42,
+          "top1_accuracy": 0.925,
+          "correct": 185,
+          "total": 200
+        },
+        {
+          "conditioning": "trigram",
+          "n_contexts": 200,
+          "vocab_size": 200,
+          "dim": 4096,
+          "seed": 17,
+          "top1_accuracy": 0.93,
+          "correct": 186,
+          "total": 200
+        },
+        {
+          "conditioning": "trigram",
+          "n_contexts": 200,
+          "vocab_size": 200,
+          "dim": 4096,
+          "seed": 99,
+          "top1_accuracy": 0.93,
+          "correct": 186,
+          "total": 200
+        }
+      ]
+    },
+    {
+      "conditioning": "trigram",
+      "n_contexts": 200,
+      "vocab_size": 1000,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.8883,
+      "top1_std": 0.0155,
+      "elapsed_s": 0.75,
+      "seeds": [
+        {
+          "conditioning": "trigram",
+          "n_contexts": 200,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "seed": 42,
+          "top1_accuracy": 0.91,
+          "correct": 182,
+          "total": 200
+        },
+        {
+          "conditioning": "trigram",
+          "n_contexts": 200,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "seed": 17,
+          "top1_accuracy": 0.88,
+          "correct": 176,
+          "total": 200
+        },
+        {
+          "conditioning": "trigram",
+          "n_contexts": 200,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "seed": 99,
+          "top1_accuracy": 0.875,
+          "correct": 175,
+          "total": 200
+        }
+      ]
+    },
+    {
+      "conditioning": "trigram",
+      "n_contexts": 500,
+      "vocab_size": 200,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.534,
+      "top1_std": 0.0236,
+      "elapsed_s": 0.91,
+      "seeds": [
+        {
+          "conditioning": "trigram",
+          "n_contexts": 500,
+          "vocab_size": 200,
+          "dim": 4096,
+          "seed": 42,
+          "top1_accuracy": 0.526,
+          "correct": 263,
+          "total": 500
+        },
+        {
+          "conditioning": "trigram",
+          "n_contexts": 500,
+          "vocab_size": 200,
+          "dim": 4096,
+          "seed": 17,
+          "top1_accuracy": 0.566,
+          "correct": 283,
+          "total": 500
+        },
+        {
+          "conditioning": "trigram",
+          "n_contexts": 500,
+          "vocab_size": 200,
+          "dim": 4096,
+          "seed": 99,
+          "top1_accuracy": 0.51,
+          "correct": 255,
+          "total": 500
+        }
+      ]
+    },
+    {
+      "conditioning": "trigram",
+      "n_contexts": 500,
+      "vocab_size": 1000,
+      "dim": 4096,
+      "n_seeds": 3,
+      "top1_mean": 0.3793,
+      "top1_std": 0.0062,
+      "elapsed_s": 1.33,
+      "seeds": [
+        {
+          "conditioning": "trigram",
+          "n_contexts": 500,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "seed": 42,
+          "top1_accuracy": 0.376,
+          "correct": 188,
+          "total": 500
+        },
+        {
+          "conditioning": "trigram",
+          "n_contexts": 500,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "seed": 17,
+          "top1_accuracy": 0.374,
+          "correct": 187,
+          "total": 500
+        },
+        {
+          "conditioning": "trigram",
+          "n_contexts": 500,
+          "vocab_size": 1000,
+          "dim": 4096,
+          "seed": 99,
+          "top1_accuracy": 0.388,
+          "correct": 194,
+          "total": 500
+        }
+      ]
+    }
+  ],
+  "reasons": [
+    "Baseline replicated: top1=0.9567 >= 0.95",
+    "n=500 top1=0.3373 < 0.95 target",
+    "Best trigram top1=0.9967 (n=100, v=1000)"
+  ]
+}

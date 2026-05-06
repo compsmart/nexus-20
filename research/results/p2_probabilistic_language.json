@@ -1,0 +1,286 @@
+{
+  "experiment": "p2-probabilistic-language",
+  "verdict": "SUCCESS",
+  "all_results": {
+    "exp1": [
+      {
+        "experiment": "exp1_generalization",
+        "dim": 4096,
+        "n_stored": 50,
+        "vocab_size": 200,
+        "results_by_alpha": {
+          "0.1": {
+            "spearman_mean": 0.8564,
+            "spearman_std": 0.0886,
+            "l1_mean": 0.2449,
+            "kl_mean": 0.718,
+            "n_tests": 50
+          },
+          "0.3": {
+            "spearman_mean": 0.8341,
+            "spearman_std": 0.1092,
+            "l1_mean": 0.2734,
+            "kl_mean": 0.7091,
+            "n_tests": 50
+          },
+          "0.5": {
+            "spearman_mean": 0.7852,
+            "spearman_std": 0.1692,
+            "l1_mean": 0.2457,
+            "kl_mean": 0.3887,
+            "n_tests": 50
+          },
+          "0.7": {
+            "spearman_mean": 0.8396,
+            "spearman_std": 0.1311,
+            "l1_mean": 0.2494,
+            "kl_mean": 0.6048,
+            "n_tests": 50
+          },
+          "0.9": {
+            "spearman_mean": 0.8488,
+            "spearman_std": 0.1126,
+            "l1_mean": 0.2833,
+            "kl_mean": 0.7298,
+            "n_tests": 50
+          }
+        }
+      },
+      {
+        "experiment": "exp1_generalization",
+        "dim": 4096,
+        "n_stored": 50,
+        "vocab_size": 200,
+        "results_by_alpha": {
+          "0.1": {
+            "spearman_mean": 0.844,
+            "spearman_std": 0.1135,
+            "l1_mean": 0.3039,
+            "kl_mean": 0.5364,
+            "n_tests": 50
+          },
+          "0.3": {
+            "spearman_mean": 0.7896,
+            "spearman_std": 0.1297,
+            "l1_mean": 0.2749,
+            "kl_mean": 0.3488,
+            "n_tests": 50
+          },
+          "0.5": {
+            "spearman_mean": 0.7326,
+            "spearman_std": 0.1584,
+            "l1_mean": 0.2802,
+            "kl_mean": 0.3951,
+            "n_tests": 50
+          },
+          "0.7": {
+            "spearman_mean": 0.8009,
+            "spearman_std": 0.169,
+            "l1_mean": 0.2808,
+            "kl_mean": 0.5179,
+            "n_tests": 50
+          },
+          "0.9": {
+            "spearman_mean": 0.8366,
+            "spearman_std": 0.1383,
+            "l1_mean": 0.2935,
+            "kl_mean": 0.6349,
+            "n_tests": 50
+          }
+        }
+      },
+      {
+        "experiment": "exp1_generalization",
+        "dim": 4096,
+        "n_stored": 50,
+        "vocab_size": 200,
+        "results_by_alpha": {
+          "0.1": {
+            "spearman_mean": 0.8497,
+            "spearman_std": 0.1008,
+            "l1_mean": 0.2687,
+            "kl_mean": 0.7061,
+            "n_tests": 50
+          },
+          "0.3": {
+            "spearman_mean": 0.8142,
+            "spearman_std": 0.1242,
+            "l1_mean": 0.2601,
+            "kl_mean": 0.4408,
+            "n_tests": 50
+          },
+          "0.5": {
+            "spearman_mean": 0.7697,
+            "spearman_std": 0.1507,
+            "l1_mean": 0.2633,
+            "kl_mean": 0.266,
+            "n_tests": 50
+          },
+          "0.7": {
+            "spearman_mean": 0.8147,
+            "spearman_std": 0.1337,
+            "l1_mean": 0.277,
+            "kl_mean": 0.5658,
+            "n_tests": 50
+          },
+          "0.9": {
+            "spearman_mean": 0.8627,
+            "spearman_std": 0.1031,
+            "l1_mean": 0.2527,
+            "kl_mean": 0.5369,
+            "n_tests": 50
+          }
+        }
+      }
+    ],
+    "exp2": [
+      {
+        "experiment": "exp2_composition",
+        "dim": 4096,
+        "n_entities": 50,
+        "n_relations": 10,
+        "n_chains_tested": 51,
+        "top1_accuracy": 0.9412,
+        "top3_accuracy": 0.9412,
+        "top5_accuracy": 0.9412,
+        "spearman_mean": 0.259
+      },
+      {
+        "experiment": "exp2_composition",
+        "dim": 4096,
+        "n_entities": 50,
+        "n_relations": 10,
+        "n_chains_tested": 41,
+        "top1_accuracy": 0.8537,
+        "top3_accuracy": 0.9512,
+        "top5_accuracy": 0.9512,
+        "spearman_mean": 0.2513
+      },
+      {
+        "experiment": "exp2_composition",
+        "dim": 4096,
+        "n_entities": 50,
+        "n_relations": 10,
+        "n_chains_tested": 45,
+        "top1_accuracy": 1.0,
+        "top3_accuracy": 1.0,
+        "top5_accuracy": 1.0,
+        "spearman_mean": 0.2645
+      }
+    ],
+    "exp3": [
+      {
+        "experiment": "exp3_novel_output",
+        "dim": 4096,
+        "n_contexts": 100,
+        "vocab_size": 200,
+        "composition_tests": {
+          "composed_key_spearman_mean": -0.0322,
+          "composed_key_spearman_std": 0.4462,
+          "composed_key_l1_mean": 1.2041,
+          "addition_spearman_mean": 0.6972,
+          "addition_spearman_std": 0.2527,
+          "addition_l1_mean": 0.3257
+        },
+        "unseen_context_tests": {
+          "n_unseen": 50,
+          "spearman_vs_nearest_stored_mean": 0.2105,
+          "novelty_ratio_mean": 0.976,
+          "novelty_ratio_std": 0.055
+        }
+      },
+      {
+        "experiment": "exp3_novel_output",
+        "dim": 4096,
+        "n_contexts": 100,
+        "vocab_size": 200,
+        "composition_tests": {
+          "composed_key_spearman_mean": 0.0347,
+          "composed_key_spearman_std": 0.4167,
+          "composed_key_l1_mean": 1.1723,
+          "addition_spearman_mean": 0.7214,
+          "addition_spearman_std": 0.2171,
+          "addition_l1_mean": 0.3259
+        },
+        "unseen_context_tests": {
+          "n_unseen": 50,
+          "spearman_vs_nearest_stored_mean": 0.1699,
+          "novelty_ratio_mean": 0.992,
+          "novelty_ratio_std": 0.0271
+        }
+      },
+      {
+        "experiment": "exp3_novel_output",
+        "dim": 4096,
+        "n_contexts": 100,
+        "vocab_size": 200,
+        "composition_tests": {
+          "composed_key_spearman_mean": 0.0286,
+          "composed_key_spearman_std": 0.3656,
+          "composed_key_l1_mean": 1.1533,
+          "addition_spearman_mean": 0.714,
+          "addition_spearman_std": 0.2015,
+          "addition_l1_mean": 0.3606
+        },
+        "unseen_context_tests": {
+          "n_unseen": 50,
+          "spearman_vs_nearest_stored_mean": -0.0323,
+          "novelty_ratio_mean": 0.97,
+          "novelty_ratio_std": 0.05
+        }
+      }
+    ],
+    "exp4": {
+      "experiment": "exp4_scaling",
+      "dim": 4096,
+      "vocab_size": 200,
+      "results": [
+        {
+          "n_contexts": 25,
+          "generalization_spearman": 0.8603,
+          "generalization_spearman_std": 0.096,
+          "generalization_l1": 0.2018,
+          "interpolated_top1": 0.58,
+          "elapsed_s": 0.07
+        },
+        {
+          "n_contexts": 50,
+          "generalization_spearman": 0.7713,
+          "generalization_spearman_std": 0.1675,
+          "generalization_l1": 0.2466,
+          "interpolated_top1": 0.52,
+          "elapsed_s": 0.09
+        },
+        {
+          "n_contexts": 100,
+          "generalization_spearman": 0.6573,
+          "generalization_spearman_std": 0.18,
+          "generalization_l1": 0.348,
+          "interpolated_top1": 0.36,
+          "elapsed_s": 0.12
+        },
+        {
+          "n_contexts": 200,
+          "generalization_spearman": 0.5828,
+          "generalization_spearman_std": 0.2666,
+          "generalization_l1": 0.4553,
+          "interpolated_top1": 0.28,
+          "elapsed_s": 0.19
+        },
+        {
+          "n_contexts": 500,
+          "generalization_spearman": 0.5028,
+          "generalization_spearman_std": 0.2021,
+          "generalization_l1": 0.6097,
+          "interpolated_top1": 0.22,
+          "elapsed_s": 0.39
+        }
+      ]
+    }
+  },
+  "reasons": [
+    "Generalization WORKS: interpolation spearman=0.7625 >= 0.70",
+    "Composition viable: 2-hop top5=0.9641",
+    "Novelty ratio: 0.9793 (fraction of top-10 tokens NOT in nearest stored dist)"
+  ]
+}

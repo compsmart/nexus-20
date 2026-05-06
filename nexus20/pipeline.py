@@ -115,20 +115,44 @@ class Nexus20Pipeline:
         *,
         context: Mapping[str, object] | None = None,
         conversation: ConversationContext | None = None,
+        episode: "EpisodeBuffer | None" = None,
     ) -> PipelineOutput:
         intent = self.parser.parse(question)
 
-        # Multi-turn: skip disambiguator when subject is empty or pronominal.
-        prev_eid = conversation.previous_subject_eid if conversation is not None else None
-        use_prev = False
-        if prev_eid is not None:
-            tokens = intent.subject_phrase.strip().split()
-            is_empty = not tokens
-            is_pronoun = len(tokens) <= 2 and all(_PRONOUNS.match(t) for t in tokens)
-            use_prev = is_empty or is_pronoun
+        # Anaphora resolution path (W3): rich focus stack on EpisodeBuffer
+        # supersedes the legacy single-slot ConversationContext when both
+        # are passed.
+        from .episode import EpisodeBuffer, is_pronominal  # local to avoid cycles
+        forced_eid_str: str | None = None
 
-        if use_prev:
-            forced_eid = EntityId(str(prev_eid))
+        if episode is not None and is_pronominal(intent.subject_phrase):
+            # Get type hints from the relations the parser suggested
+            allowed_types: list[str] = []
+            for rel in intent.relation_phrases:
+                # RelationSchema stores predicates by subject_type; collect
+                # types that own any of these relations.
+                for st, preds in self.schema.predicates_by_type.items():
+                    if rel in preds and st:
+                        allowed_types.append(st)
+            cands = episode.candidates_for(intent.subject_phrase,
+                                           allowed_types=allowed_types or None)
+            if cands:
+                forced_eid_str = cands[0].eid
+
+        # Legacy single-slot context (ConversationContext) fallback
+        if forced_eid_str is None:
+            prev_eid = conversation.previous_subject_eid if conversation is not None else None
+            use_prev = False
+            if prev_eid is not None:
+                tokens = intent.subject_phrase.strip().split()
+                is_empty = not tokens
+                is_pronoun = len(tokens) <= 2 and all(_PRONOUNS.match(t) for t in tokens)
+                use_prev = is_empty or is_pronoun
+            if use_prev:
+                forced_eid_str = str(prev_eid)
+
+        if forced_eid_str is not None:
+            forced_eid = EntityId(forced_eid_str)
             roots = [forced_eid]
             resolved_subject_eid: str | None = forced_eid.eid
         else:
@@ -203,6 +227,24 @@ class Nexus20Pipeline:
                 for t, bonus in rerank_scores.items():
                     terminals[t] = terminals[t] + 0.2 * bonus
 
+        def _record_episode(answer_eid: str | None, answer_label: str | None) -> None:
+            if episode is None:
+                return
+            if resolved_subject_eid:
+                try:
+                    stype = self.table.type_of(EntityId(resolved_subject_eid))
+                except Exception:
+                    stype = None
+                episode.push_subject(resolved_subject_eid,
+                                     self._render(resolved_subject_eid), stype)
+            if answer_eid and answer_eid in [e.eid for e in self.table.all_eids()]:
+                try:
+                    atype = self.table.type_of(EntityId(answer_eid))
+                except Exception:
+                    atype = None
+                episode.push_answer(answer_eid, answer_label or answer_eid, atype)
+            episode.commit_turn(question, answer_label or "")
+
         # Cardinality-driven response shape.
         if intent.cardinality in ("all", "any"):
             ranked = sorted(terminals.items(), key=lambda kv: kv[1], reverse=True)
@@ -211,9 +253,11 @@ class Nexus20Pipeline:
                 provenance=[provenance_by_terminal[t] for t, _ in ranked],
                 chains=[chain_by_terminal[t] for t, _ in ranked],
             )
+            best_t = ranked[0][0] if ranked else None
+            best_label = self._render(best_t) if best_t else None
             if conversation is not None:
-                best_t = ranked[0][0] if ranked else None
-                conversation.update(resolved_subject_eid, self._render(best_t) if best_t else None)
+                conversation.update(resolved_subject_eid, best_label)
+            _record_episode(best_t, best_label)
             return out
 
         # cardinality == "one"
@@ -227,10 +271,12 @@ class Nexus20Pipeline:
                 )
         # Single best answer.
         best_terminal, best_score = max(terminals.items(), key=lambda kv: kv[1])
+        best_label = self._render(best_terminal)
         if conversation is not None:
-            conversation.update(resolved_subject_eid, self._render(best_terminal))
+            conversation.update(resolved_subject_eid, best_label)
+        _record_episode(best_terminal, best_label)
         return Answer(
-            value=self._render(best_terminal),
+            value=best_label,
             confidence=best_score,
             provenance=provenance_by_terminal[best_terminal],
             chain=chain_by_terminal[best_terminal],

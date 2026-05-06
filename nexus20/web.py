@@ -152,7 +152,25 @@ class WebState:
         }
         self._pipeline: Optional[Nexus20Pipeline] = None
         self._last_updated: float = time.time()
+        # W2: per-session episode buffers for /api/chat
+        from nexus20.episode import EpisodeBuffer  # local to avoid cycles at import
+        self._sessions: dict[str, EpisodeBuffer] = {}
         self._build_pipeline()
+
+    def _get_session(self, session_id: str | None):
+        from nexus20.episode import EpisodeBuffer
+        sid = session_id or "default"
+        if sid not in self._sessions:
+            self._sessions[sid] = EpisodeBuffer(session_id=sid)
+        return self._sessions[sid]
+
+    def _get_event_log(self):
+        """Lazy-init the EventLog. Path: data/events.jsonl."""
+        if not hasattr(self, "_event_log"):
+            from nexus20.events import EventLog
+            ev_path = self.store_path.parent / "events.jsonl"
+            self._event_log = EventLog(ev_path)
+        return self._event_log
 
     def _build_pipeline(self) -> None:
         thr = self.settings["probe_threshold"] if self.settings["probe_threshold"] > 0 else None
@@ -524,11 +542,17 @@ class WebState:
     # ── text / URL ingest ─────────────────────────────────────────────────
 
     @property
-    def _extractor(self) -> "GeminiExtractor":  # type: ignore[name-defined]
+    def _extractor(self):
+        """Configured fact extractor.
+
+        Selection via NEXUS20_EXTRACTOR (default 'slm' = local Ollama qwen36).
+        Set NEXUS20_EXTRACTOR=gemini to use the legacy Gemini path (requires
+        GOOGLE_API_KEY).
+        """
         if not hasattr(self, "_extractor_instance"):
-            from nexus20.extraction import GeminiExtractor
-            self._extractor_instance = GeminiExtractor()
-        return self._extractor_instance  # type: ignore[return-value]
+            from nexus20.extraction_slm import make_extractor
+            self._extractor_instance = make_extractor()
+        return self._extractor_instance
 
     def _triples_to_facts_preview(self, triples: list) -> list[dict]:
         """Convert ExtractedTriples to JSON-serialisable dicts for preview."""
@@ -564,7 +588,12 @@ class WebState:
         return out
 
     def _commit_triples(self, triples: list) -> dict:
-        """Register entities and facts from ExtractedTriples. Returns stats."""
+        """Register entities and facts from ExtractedTriples. Returns stats.
+
+        With W5/W6 enabled (NEXUS20_TEMPORAL=1), each commit also writes an
+        Event to the EventLog and runs the ConflictPolicy. Rejected /
+        superseded facts are excluded from the HRR store rebuild.
+        """
         from nexus20.extraction import is_likely_literal
 
         def _resolve_or_create(name: str) -> "EntityId":
@@ -572,6 +601,17 @@ class WebState:
             if candidates and candidates[0][1] >= 0.9:
                 return candidates[0][0]
             return self.table.add(name)
+
+        # W5/W6 hooks (lazy)
+        use_temporal = __import__("os").environ.get("NEXUS20_TEMPORAL", "0") == "1"
+        event_log = None
+        policy = None
+        rejected = 0
+        superseded = 0
+        if use_temporal:
+            event_log = self._get_event_log()
+            from nexus20.conflict import ConflictPolicy
+            policy = ConflictPolicy()
 
         new_facts = []
         new_entities: list[str] = []
@@ -603,6 +643,39 @@ class WebState:
             fact = HRRFact(subject=subj_eid, relation=canon_rel, object=obj)
             self.schema.observe(self.table.type_of(subj_eid), canon_rel,
                                 obj_type if not is_likely_literal(t.object) else None)
+
+            if use_temporal and event_log is not None and policy is not None:
+                from nexus20.events import FactSpec, Provenance
+                from nexus20.conflict import apply_decision
+                obj_str = obj.eid if hasattr(obj, "eid") else str(obj)
+                obj_is_ent = hasattr(obj, "eid")
+                spec = FactSpec(subject=subj_eid.eid, relation=canon_rel,
+                                object=obj_str, object_is_entity=obj_is_ent)
+                decision = policy.decide(new_fact=spec,
+                                         new_confidence=float(t.confidence),
+                                         event_log=event_log,
+                                         schema=self.schema)
+                prov = Provenance(source=str(t.source), extractor="slm",
+                                  confidence=float(t.confidence))
+                ev = apply_decision(decision, event_log=event_log,
+                                    new_fact=spec, provenance=prov)
+                if decision.action == "reject":
+                    rejected += 1
+                    continue
+                if decision.action == "supersede":
+                    superseded += 1
+                    # remove the prior in-memory fact so the HRR rebuild
+                    # reflects the new view (will be re-built below).
+                    self.store.facts = [
+                        f for f in self.store.facts
+                        if not (
+                            isinstance(f.subject, EntityId)
+                            and f.subject.eid == subj_eid.eid
+                            and f.relation == canon_rel
+                        )
+                    ]
+                if decision.action == "merge":
+                    continue
             new_facts.append(fact)
 
         if new_facts:
@@ -619,6 +692,126 @@ class WebState:
             "n_entities": len(self.table),
             "n_facts": len(self.store.facts),
         }
+
+    # ── chat (W2) ─────────────────────────────────────────────────────────
+
+    def chat(self, payload: dict) -> dict:
+        """Realtime chat: routes to ingest or query based on classified intent.
+
+        Payload:
+          message:    text from user
+          session_id: optional conversation key (defaults to "default")
+          mode:       "auto" | "ingest" | "ask" (default "auto")
+        """
+        msg = str(payload.get("message") or "").strip()
+        if not msg:
+            raise ValueError("message is required")
+        session_id = str(payload.get("session_id") or "default")
+        mode = str(payload.get("mode") or "auto").lower()
+
+        if mode not in ("auto", "ingest", "ask"):
+            raise ValueError(f"unknown mode: {mode}")
+
+        if mode == "auto":
+            mode = self._classify_intent(msg)
+
+        episode = self._get_session(session_id)
+
+        if mode == "ingest":
+            # Run extractor → commit → ack
+            from nexus20.extraction import is_likely_literal  # noqa: F401  (used by _commit_triples)
+            try:
+                triples = self._extractor.extract(msg, domain="chat", source=f"chat:{session_id}")
+            except Exception as exc:
+                raise ValueError(f"Extraction failed: {exc}") from exc
+            stats = self._commit_triples(triples)
+            stats["extracted"] = len(triples)
+            stats["triples"] = self._triples_to_facts_preview(triples)
+            stats["kind"] = "ingest"
+            stats["reply"] = self._ack_ingest(stats)
+            episode.commit_turn(msg, stats["reply"])
+            return stats
+
+        # ask
+        result = self.query_with_trace({"question": msg})
+        # propagate to episode buffer (re-derive resolved subject from trace)
+        ans_kind = result.get("type", "Answer")
+        ans_obj = result.get("answer", {}) or {}
+        reply_text: str
+        if ans_kind == "Answer":
+            reply_text = str(ans_obj.get("value") or "(no answer)")
+        elif ans_kind == "AnswerSet":
+            answers = ans_obj.get("answers") or []
+            reply_text = ", ".join(a["value"] for a in answers[:5]) or "(no answer)"
+        elif ans_kind == "ClarificationRequest":
+            reply_text = str(ans_obj.get("question") or "(clarification needed)")
+        else:
+            reply_text = str(ans_obj)
+
+        # update episode focus from disambig trace
+        trace = result.get("trace") or {}
+        cands = (trace.get("disambiguation") or {}).get("candidates") or []
+        if cands:
+            top = cands[0]
+            episode.push_subject(top["eid"], top["label"], top.get("type") or None)
+        terminals = (trace.get("collapse") or {}).get("terminals") or []
+        if terminals:
+            top = terminals[0]
+            try:
+                tt = self.table.type_of(EntityId(top["eid"]))
+            except Exception:
+                tt = None
+            episode.push_answer(top["eid"], top["value"], tt)
+        episode.commit_turn(msg, reply_text)
+
+        return {
+            "kind": "ask",
+            "reply": reply_text,
+            **result,
+        }
+
+    @staticmethod
+    def _ack_ingest(stats: dict) -> str:
+        n = stats.get("added_facts", 0)
+        e = stats.get("added_entities", 0)
+        if n == 0:
+            return "I didn't find anything to remember in that."
+        if e:
+            return f"Got it — remembered {n} fact{'s' if n != 1 else ''} (added {e} new entit{'ies' if e != 1 else 'y'})."
+        return f"Got it — remembered {n} fact{'s' if n != 1 else ''}."
+
+    _RULE_QUESTION = __import__("re").compile(
+        r"^\s*(who|what|when|where|why|how|which|whose|whom|"
+        r"is|are|was|were|do|does|did|can|could|will|would|should|"
+        r"has|have|had)\b",
+        __import__("re").IGNORECASE,
+    )
+
+    def _classify_intent(self, msg: str) -> str:
+        """Rule-first hybrid (B3): regex + question-mark, SLM tiebreak when ambiguous."""
+        s = msg.strip()
+        # Rule layer
+        if s.endswith("?"):
+            return "ask"
+        if self._RULE_QUESTION.match(s):
+            return "ask"
+        # If it's clearly declarative (ends in ., contains a verb-y word), ingest.
+        # Otherwise SLM tiebreak. Cheap: 1 token via Ollama with format=json.
+        try:
+            from nexus20 import ollama_client
+            if not ollama_client.is_reachable():
+                return "ingest"
+            prompt = (
+                "Classify the user's message as exactly one of: ASK or INGEST.\n"
+                "ASK = a question seeking information.\n"
+                "INGEST = a statement of fact to remember.\n"
+                f"Message: {s!r}\n"
+                "Answer with one word: ASK or INGEST."
+            )
+            out = ollama_client.generate(prompt, max_new_tokens=4, temperature=0.0).upper()
+            return "ask" if "ASK" in out else "ingest"
+        except Exception:
+            return "ingest"
 
     def ingest_text_preview(self, payload: dict) -> dict:
         text = str(payload.get("text") or "").strip()
@@ -1198,6 +1391,7 @@ class NexusWebHandler(BaseHTTPRequestHandler):
             "/api/ingest/url/preview":   self.state.ingest_url_preview,
             "/api/facts/delete":         self.state.delete_fact,
             "/api/facts/patch":         self.state.patch_fact,
+            "/api/chat":                 self.state.chat,
         }
         try:
             payload = self._read_json()

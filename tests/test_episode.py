@@ -52,3 +52,41 @@ def test_commit_turn_advances_counter() -> None:
     assert ep.turn == 1
     assert ep.last_question == "hi"
     assert ep.last_answer == "ok"
+
+
+def test_transcript_records_messages() -> None:
+    ep = EpisodeBuffer()
+    ep.append_message("user", "hello")
+    ep.append_message("assistant", "hi there")
+    assert len(ep.transcript) == 2
+    assert ep.transcript[0]["role"] == "user"
+    assert ep.transcript[1]["text"] == "hi there"
+
+
+def test_transcript_bounded_to_max_transcript() -> None:
+    ep = EpisodeBuffer(max_transcript=4)
+    for i in range(10):
+        ep.append_message("user", f"u{i}")
+        ep.append_message("assistant", f"a{i}")
+    assert len(ep.transcript) == 4
+    # most-recent kept
+    assert ep.transcript[-1]["text"] == "a9"
+    assert ep.transcript[0]["text"] == "u8"
+
+
+def test_transcript_history_pairs_helper() -> None:
+    ep = EpisodeBuffer(max_transcript=20)
+    for i in range(5):
+        ep.append_message("user", f"u{i}")
+        ep.append_message("assistant", f"a{i}")
+    pairs2 = ep.history_pairs(pairs=2)
+    assert len(pairs2) == 4
+    assert pairs2[0]["text"] == "u3"
+    assert pairs2[-1]["text"] == "a4"
+
+
+def test_transcript_skips_empty_messages() -> None:
+    ep = EpisodeBuffer()
+    ep.append_message("user", "")
+    ep.append_message("assistant", None)  # type: ignore[arg-type]
+    assert ep.transcript == []

@@ -1,0 +1,200 @@
+[
+  {
+    "subject": "ent_00001",
+    "relation": "headquartered_in",
+    "object": "ent_00010",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00002",
+    "relation": "headquartered_in",
+    "object": "ent_00011",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00003",
+    "relation": "headquartered_in",
+    "object": "ent_00012",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00004",
+    "relation": "headquartered_in",
+    "object": "ent_00013",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00010",
+    "relation": "located_in",
+    "object": "ent_00016",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00012",
+    "relation": "located_in",
+    "object": "ent_00016",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00013",
+    "relation": "located_in",
+    "object": "ent_00016",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00011",
+    "relation": "located_in",
+    "object": "ent_00017",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00015",
+    "relation": "located_in",
+    "object": "ent_00018",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00016",
+    "relation": "located_in",
+    "object": "ent_00019",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00017",
+    "relation": "located_in",
+    "object": "ent_00019",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00018",
+    "relation": "located_in",
+    "object": "ent_00019",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00014",
+    "relation": "located_in",
+    "object": "ent_00020",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00001",
+    "relation": "ceo_of",
+    "object": "ent_00005",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00002",
+    "relation": "ceo_of",
+    "object": "ent_00006",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00003",
+    "relation": "ceo_of",
+    "object": "ent_00007",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00004",
+    "relation": "ceo_of",
+    "object": "ent_00008",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00005",
+    "relation": "born_in",
+    "object": "ent_00015",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "born_in",
+    "object": "ent_00014",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00005",
+    "relation": "studied_at",
+    "object": "ent_00025",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00006",
+    "relation": "studied_at",
+    "object": "ent_00026",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00007",
+    "relation": "studied_at",
+    "object": "ent_00024",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00025",
+    "relation": "located_in",
+    "object": "ent_00018",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00024",
+    "relation": "located_in",
+    "object": "ent_00016",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00026",
+    "relation": "located_in",
+    "object": "ent_00020",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00001",
+    "relation": "makes",
+    "object": "ent_00021",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00002",
+    "relation": "makes",
+    "object": "ent_00022",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00003",
+    "relation": "makes",
+    "object": "ent_00023",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00009",
+    "relation": "works_at",
+    "object": "ent_00003",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00009",
+    "relation": "works_at",
+    "object": "ent_00024",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00009",
+    "relation": "studied_at",
+    "object": "ent_00024",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00009",
+    "relation": "born_in",
+    "object": "ent_00013",
+    "object_is_entity": true
+  },
+  {
+    "subject": "ent_00007",
+    "relation": "born_in",
+    "object": "Taipei",
+    "object_is_entity": false
+  }
+]

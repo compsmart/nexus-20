@@ -2,6 +2,7 @@ from nexus20.encoder import TextEncoder
 from nexus20.hrr_store import Fact, HRRStore
 from nexus20.ids import EntityTable
 from nexus20.intent_parser import Intent
+from nexus20.router import RawSentenceIndex
 from nexus20.schema import RelationSchema
 from nexus20.tree_walker import TreeWalker
 
@@ -23,12 +24,14 @@ def _build():
     schema.observe("state", "located_in_country", "country")
     encoder = TextEncoder(use_sentence_transformer=False, output_dim=128)
     store = HRRStore.from_facts(facts, encoder=encoder, dim=128)
-    walker = TreeWalker(store=store, schema=schema, table=table, max_depth=4)
-    return walker, table, apple, us
+    raw_index = RawSentenceIndex(store=store, table=table, encoder=encoder)
+    walker = TreeWalker(store=store, schema=schema, table=table, max_depth=4,
+                        raw_index=raw_index)
+    return walker, table, apple, us, raw_index
 
 
 def test_walker_uses_schema_to_chain_through_intermediates():
-    walker, _table, apple, us = _build()
+    walker, _table, apple, us, _ = _build()
     intent = Intent(
         subject_phrase="apple",
         relation_phrases=["located_in_country"],
@@ -42,7 +45,7 @@ def test_walker_uses_schema_to_chain_through_intermediates():
 
 
 def test_walker_returns_empty_when_no_chain_grounds():
-    walker, _table, apple, _us = _build()
+    walker, _table, apple, _us, _ = _build()
     intent = Intent(
         subject_phrase="apple",
         relation_phrases=["unknown_relation"],
@@ -50,3 +53,8 @@ def test_walker_returns_empty_when_no_chain_grounds():
         raw_question="?",
     )
     assert walker.walk(intent, [apple]) == []
+
+
+def test_walker_has_raw_index():
+    walker, *_ = _build()
+    assert walker.raw_index is not None

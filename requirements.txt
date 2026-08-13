@@ -4,3 +4,4 @@ scikit-learn>=1.4
 sentence-transformers>=3.0
 torch>=2.4
 faiss-cpu>=1.7
+google-genai>=1.0

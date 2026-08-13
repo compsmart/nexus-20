@@ -80,6 +80,7 @@ class TextEncoder:
     zca_eps: float = 1e-4
     query_prefix: str = field(default_factory=lambda: _DEFAULT_PREFIX_Q)
     document_prefix: str = field(default_factory=lambda: _DEFAULT_PREFIX_D)
+    embeddings: object | None = None
     _model: object | None = field(default=None, init=False, repr=False)
     _mean: np.ndarray | None = field(default=None, init=False, repr=False)
     _zca: np.ndarray | None = field(default=None, init=False, repr=False)
@@ -95,12 +96,25 @@ class TextEncoder:
                 self.raw_dim, expected, self.model_name, self.raw_dim,
             )
 
+        if self.embeddings is None:
+            # Hosted Gemini when NEXUS20_EMBED_PROVIDER=gemini (or a key is
+            # present and nothing is set); None means fall through to local.
+            from .gemini_backend import make_embeddings
+            try:
+                self.embeddings = make_embeddings()
+            except Exception:
+                self.embeddings = None
+        if self.embeddings is not None:
+            self.raw_dim = int(getattr(self.embeddings, "dim", self.raw_dim))
+
         rng = np.random.default_rng(self.seed)
         self._projection = (
             rng.normal(size=(self.raw_dim, self.output_dim)).astype(np.float32)
             / math.sqrt(self.raw_dim)
         )
-        if self.use_sentence_transformer:
+        if self.embeddings is not None:
+            pass  # hosted backend; no local model to load
+        elif self.use_sentence_transformer:
             try:
                 from sentence_transformers import SentenceTransformer
                 kwargs = {}
@@ -115,6 +129,8 @@ class TextEncoder:
         """Encode raw text. ``kind`` is "query" or "passage" — controls prefix."""
         prefix = self.query_prefix if kind == "query" else self.document_prefix
         prepared = [f"{prefix}{t}" if prefix else t for t in texts]
+        if self.embeddings is not None:
+            return self.embeddings.embed_batch(list(prepared)).astype(np.float32)
         if self._model is not None:
             emb = self._model.encode(list(prepared), convert_to_numpy=True, normalize_embeddings=False)
             return np.asarray(emb, dtype=np.float32)

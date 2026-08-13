@@ -25,7 +25,7 @@ from .encoder import cosine_scores
 from .hrr_store import HRRStore, ProbeStep
 from .ids import EntityId, EntityTable
 from .intent_parser import Intent
-from .router import FactRouter
+from .router import FactRouter, RawSentenceIndex
 from .schema import RelationSchema
 
 
@@ -51,6 +51,7 @@ class TreeWalker:
         beam: int = 4,
         threshold: Optional[float] = None,
         router: FactRouter | None = None,
+        raw_index: RawSentenceIndex | None = None,
     ) -> None:
         self.store = store
         self.schema = schema
@@ -59,6 +60,7 @@ class TreeWalker:
         self.beam = beam
         self.threshold = threshold
         self.router = router
+        self.raw_index = raw_index
         self._current_question: str = ""
 
     # ------------------------------------------------------------------
@@ -68,13 +70,17 @@ class TreeWalker:
         self._current_question = intent.raw_question or ""
         self.store.begin_query()
         suggested = list(intent.relation_phrases)
-        # Router-driven seed: if the parser produced no relations and we have
-        # a router, ask it which relations are most likely from any of the
-        # candidate roots.
-        if not suggested and self.router is not None:
+        # Router-driven seed: if the parser produced no relations, ask the
+        # semantic routers which relations are most likely from the candidate
+        # roots. Prefer raw MiniLM (preserves paraphrase signal) over HRR.
+        if not suggested:
             roots_keys = [eid.eid for eid in root_eids]
-            hits = self.router.route_from_subjects(roots_keys, self._current_question, top_k=2)
-            suggested = list(dict.fromkeys(h.fact.relation for h in hits))
+            if self.raw_index is not None:
+                hits = self.raw_index.route_from_subjects(roots_keys, self._current_question, top_k=2)
+                suggested = list(dict.fromkeys(h.fact.relation for h in hits))
+            if not suggested and self.router is not None:
+                hits = self.router.route_from_subjects(roots_keys, self._current_question, top_k=2)
+                suggested = list(dict.fromkeys(h.fact.relation for h in hits))
         # If the parser suggested no relations at all, walk one step using
         # whatever the subject can do (last-resort).
         if not suggested:
@@ -179,16 +185,24 @@ class TreeWalker:
 
         1. If `target_relation` has any outgoing edges from `current_terminal`
            (per the fact_index), use it directly.
-        2. Else, ask the schema for transitive paths from `current_type` ending
-           in `target_relation`.
-        3. Else, cosine-match `target_relation` against the relations actually
-           available on `current_terminal` and use the top neighbours. This
-           handles synonyms ("started"→"founded_by") without a hand table.
-        4. Last resort: try the target_relation itself (probe will fail).
+        2. Schema BFS: discover intermediate hops via type-graph traversal.
+           This is the primary path for multi-hop — it finds guaranteed
+           intermediate relations via the type graph.
+        3. Raw MiniLM sentence-cosine: when schema BFS finds no path, rank
+           facts emanating from the current node by question-vs-sentence
+           similarity. This bridges paraphrases and synonyms.
+        4. HRR-encoded FactRouter (different signal, lower quality for
+           paraphrases but still useful as a distinct fallback).
+        5. Token-level cosine: relations available on the current node, ranked
+           by name similarity to target_relation.
+        6. Last resort: try the target_relation itself (probe will fail).
         """
         if (current_terminal, target_relation) in self.store.fact_index:
             return [target_relation]
 
+        # Schema BFS: discover intermediate hops via type-graph traversal.
+        # This MUST fire before raw MiniLM — it provides guaranteed paths
+        # for multi-hop that semantic matching can't discover.
         cur_type = self._type_of(current_terminal)
         paths = self.schema.transitive_paths(cur_type, target_relation, max_len=self.max_depth)
         first_hops: list[str] = []
@@ -206,10 +220,16 @@ class TreeWalker:
         if first_hops:
             return first_hops
 
-        # Question-aware fallback (preferred): cosine the full question against
-        # fact-sentences that emanate from the current node, take the top
-        # relations. This lets MiniLM bridge synonyms ("started"≈"founded_by")
-        # at sentence level — same approach n18 uses.
+        # Raw MiniLM sentence-cosine (semantic fallback when schema has no path).
+        if self.raw_index is not None and self._current_question:
+            hits = self.raw_index.route_from_subjects(
+                [current_terminal], self._current_question, top_k=3
+            )
+            ranked = list(dict.fromkeys(h.fact.relation for h in hits))
+            if ranked:
+                return ranked
+
+        # HRR-encoded FactRouter fallback.
         if self.router is not None and self._current_question:
             hits = self.router.route_from_subjects(
                 [current_terminal], self._current_question, top_k=3

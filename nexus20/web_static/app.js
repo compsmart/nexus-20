@@ -726,18 +726,68 @@ if (textForm) {
 const urlForm = $("#urlForm");
 const urlPreviewBtn = $("#urlPreviewBtn");
 
+// Stream a URL ingest via SSE so the browser doesn't time out on long
+// SLM extractions (Wikipedia articles can take 1-2 minutes).
+async function streamUrlIngest(path, body, mode) {
+  const resp = await fetch(path, {
+    method:  "POST",
+    headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
+    body:    JSON.stringify(body),
+  });
+  if (!resp.ok || !resp.body) {
+    throw new Error(`HTTP ${resp.status}`);
+  }
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = "";
+  let lastResult = null;
+  const renderProgress = (label) => {
+    if (el.ingestResult) {
+      el.ingestResult.innerHTML =
+        `<div class="muted">${label}</div>`;
+    }
+  };
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const lines = buf.split("\n\n");
+    buf = lines.pop() || "";
+    for (const block of lines) {
+      const line = block.trim();
+      if (!line.startsWith("data:")) continue;
+      let evt;
+      try { evt = JSON.parse(line.slice(5).trim()); } catch { continue; }
+      if (evt.type === "fetching") {
+        renderProgress(`Fetching ${evt.url}…`);
+      } else if (evt.type === "fetched") {
+        renderProgress(`Fetched ${evt.text_chars} chars from ${evt.source}. Extracting…`);
+      } else if (evt.type === "stage") {
+        renderProgress(`Extraction pass ${evt.pass}…`);
+      } else if (evt.type === "triples") {
+        renderProgress(`Pass ${evt.pass}: ${evt.count} triples so far…`);
+      } else if (evt.type === "result") {
+        lastResult = evt;
+      } else if (evt.type === "committed") {
+        lastResult = { ...lastResult, ...evt };
+      } else if (evt.type === "error") {
+        throw new Error(evt.message);
+      }
+    }
+  }
+  if (lastResult) {
+    renderExtractionResult(lastResult, mode);
+  }
+}
+
 if (urlPreviewBtn) {
   urlPreviewBtn.addEventListener("click", async () => {
     setBusy(urlPreviewBtn, true);
     try {
-      const payload = await api("/api/ingest/url/preview", {
-        method: "POST",
-        body: JSON.stringify({
-          url:    $("#urlInput").value.trim(),
-          domain: $("#urlDomain").value.trim() || "web",
-        }),
-      });
-      renderExtractionResult(payload, "preview");
+      await streamUrlIngest("/api/ingest/url/preview/stream", {
+        url:    $("#urlInput").value.trim(),
+        domain: $("#urlDomain").value.trim() || "web",
+      }, "preview");
     } catch (err) {
       renderError(el.ingestResult, err);
     } finally {
@@ -752,14 +802,10 @@ if (urlForm) {
     const btn = e.submitter;
     setBusy(btn, true);
     try {
-      const payload = await api("/api/ingest/url", {
-        method: "POST",
-        body: JSON.stringify({
-          url:    $("#urlInput").value.trim(),
-          domain: $("#urlDomain").value.trim() || "web",
-        }),
-      });
-      renderExtractionResult(payload, "ingest");
+      await streamUrlIngest("/api/ingest/url/stream", {
+        url:    $("#urlInput").value.trim(),
+        domain: $("#urlDomain").value.trim() || "web",
+      }, "ingest");
       await refresh();
     } catch (err) {
       renderError(el.ingestResult, err);

@@ -37,8 +37,12 @@ class Renderer {
   }
 
   _resizeCanvas() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    // Canvas occupies the right side; chat panel takes a slice on the left.
+    // Read the actual rendered size from the canvas's bounding box rather
+    // than the viewport so the chat panel's CSS reservation is honored.
+    const rect = this.canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
     this.canvas.width = w * this.dpr;
     this.canvas.height = h * this.dpr;
     this.canvas.style.width = w + 'px';

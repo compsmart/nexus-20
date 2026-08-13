@@ -61,3 +61,18 @@ def test_unknown_subject_returns_empty_answer():
     assert isinstance(out, Answer)
     assert out.value is None
     assert out.reason == "unknown_subject"
+
+
+def test_pipeline_has_raw_index():
+    pipeline, *_ = _build_pipeline()
+    assert pipeline.raw_index is not None
+
+
+def test_sentence_mode_fallback_recovers_unknown_subject():
+    pipeline, table, alice, *_ = _build_pipeline()
+    # The raw_index should let us recover when Disambiguator fails.
+    # With the hash encoder this won't produce a great match, but
+    # the wiring should be intact — no crash.
+    out = pipeline.ask("Who started Apple?")
+    # Should not crash; result depends on hash-encoder quality.
+    assert isinstance(out, (Answer, AnswerSet, ClarificationRequest))

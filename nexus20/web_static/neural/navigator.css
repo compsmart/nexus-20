@@ -19,6 +19,10 @@
   --font-sans: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
   --radius: 6px;
   --radius-sm: 4px;
+  /* Chat panel takes a fixed slice on the left; the canvas + overlays
+     anchor against the right side of this strip. Override at runtime by
+     setting this on :root if a resizer is added later. */
+  --chat-panel-width: 360px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -38,15 +42,19 @@ body.panning { cursor: grabbing; }
 
 canvas#neuralCanvas {
   position: fixed;
-  top: 0; left: 0;
-  width: 100vw;
+  top: 0;
+  left: var(--chat-panel-width);
+  width: calc(100vw - var(--chat-panel-width));
   height: 100vh;
   display: block;
 }
 
 .scanlines {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: var(--chat-panel-width);
+  right: 0;
+  bottom: 0;
   pointer-events: none;
   z-index: 9999;
   background: repeating-linear-gradient(
@@ -58,11 +66,264 @@ canvas#neuralCanvas {
   );
 }
 
+/* ── Chat panel (left) ───────────────────────────────────────────────── */
+
+.chat-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--chat-panel-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel-solid);
+  border-right: 1px solid var(--line);
+  z-index: 200;
+  font-family: var(--font-sans);
+}
+
+.chat-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(0,212,255,0.08), rgba(10,14,26,0.0));
+}
+
+.chat-title {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  color: var(--neon-blue);
+  text-shadow: var(--glow-blue);
+  font-weight: 700;
+  flex: 1;
+}
+
+.chat-backend {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--neon-green);
+  padding: 2px 8px;
+  border: 1px solid var(--neon-green);
+  border-radius: 999px;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.chat-backend:empty { display: none; }
+
+.chat-clear {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.chat-clear:hover { color: var(--neon-red); border-color: var(--neon-red); }
+
+.chat-transcript {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-behavior: smooth;
+}
+
+.chat-transcript::-webkit-scrollbar { width: 6px; }
+.chat-transcript::-webkit-scrollbar-track { background: transparent; }
+.chat-transcript::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+
+.chat-empty {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-style: italic;
+  padding: 24px 8px;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.chat-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.chat-bubble-role {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.chat-bubble.role-user .chat-bubble-role { color: var(--neon-amber); }
+.chat-bubble.role-assistant .chat-bubble-role { color: var(--neon-blue); }
+.chat-bubble.role-system .chat-bubble-role { color: var(--neon-purple); }
+.chat-bubble.role-error .chat-bubble-role { color: var(--neon-red); }
+
+.chat-bubble-text {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 9px 11px;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  color: var(--ink);
+}
+
+.chat-bubble.role-user .chat-bubble-text {
+  background: rgba(255,170,0,0.05);
+  border-color: rgba(255,170,0,0.25);
+}
+
+.chat-bubble.role-assistant .chat-bubble-text {
+  background: rgba(0,212,255,0.04);
+  border-color: rgba(0,212,255,0.2);
+}
+
+.chat-bubble.role-error .chat-bubble-text {
+  background: rgba(255,51,102,0.06);
+  border-color: rgba(255,51,102,0.4);
+  color: var(--neon-red);
+}
+
+.chat-evidence {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  border-top: 1px dashed var(--line);
+  padding-top: 6px;
+}
+
+.chat-evidence-toggle {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+}
+
+.chat-evidence-toggle:hover { color: var(--neon-blue); }
+
+.chat-evidence-list {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.chat-evidence-list.open { display: flex; }
+
+.chat-evidence-item {
+  background: rgba(0,255,136,0.04);
+  border: 1px solid rgba(0,255,136,0.18);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 0.72rem;
+  transition: background 80ms, border-color 80ms;
+}
+
+.chat-evidence-item:hover {
+  background: rgba(0,255,136,0.1);
+  border-color: rgba(0,255,136,0.4);
+}
+
+.chat-evidence-item .evi-rel { color: var(--muted); padding: 0 4px; }
+
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  background: rgba(0,0,0,0.2);
+}
+
+.chat-input-row textarea {
+  flex: 1;
+  resize: none;
+  max-height: 140px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  outline: none;
+  transition: border-color 100ms;
+}
+
+.chat-input-row textarea:focus {
+  border-color: var(--neon-blue);
+  box-shadow: 0 0 0 2px rgba(0,212,255,0.12);
+}
+
+.chat-input-row button {
+  background: rgba(0,212,255,0.1);
+  border: 1px solid var(--neon-blue);
+  color: var(--neon-blue);
+  width: 38px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-input-row button:hover { background: rgba(0,212,255,0.2); }
+
+.chat-input-row button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  border-color: var(--line);
+  color: var(--muted);
+  background: transparent;
+}
+
+.chat-input-row button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chat-banner {
+  border-top: 1px solid var(--neon-amber);
+  background: rgba(255,170,0,0.08);
+  color: var(--neon-amber);
+  padding: 9px 12px;
+  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  line-height: 1.4;
+}
+
 /* ── HUD top bar ─────────────────────────────────────────────────────────── */
 
 .hud-top {
   position: fixed;
-  top: 0; left: 0; right: 0;
+  top: 0;
+  left: var(--chat-panel-width);
+  right: 0;
   height: 52px;
   display: flex;
   align-items: center;
@@ -79,6 +340,10 @@ canvas#neuralCanvas {
   align-items: baseline;
   gap: 8px;
 }
+
+/* Top-bar query input replaced by the left-side chat panel — keep DOM
+   for legacy JS bindings but hide visually. */
+.hud-top-center { display: none !important; }
 
 .hud-logo {
   font-size: 1.1rem;
@@ -215,7 +480,9 @@ canvas#neuralCanvas {
 
 .search-panel {
   position: fixed;
-  top: 52px; left: 0; bottom: 0;
+  top: 52px;
+  left: var(--chat-panel-width);
+  bottom: 0;
   width: 320px;
   background: var(--bg-panel);
   backdrop-filter: blur(12px);
@@ -577,7 +844,8 @@ canvas#neuralCanvas {
 
 .anim-mode-bar {
   position: fixed;
-  bottom: 12px; left: 12px;
+  bottom: 12px;
+  left: calc(var(--chat-panel-width) + 12px);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -625,9 +893,9 @@ canvas#neuralCanvas {
 .ingest-bar {
   position: fixed;
   bottom: 12px;
-  left: 50%;
+  left: calc(var(--chat-panel-width) + (100vw - var(--chat-panel-width)) / 2);
   transform: translateX(-50%);
-  width: min(600px, calc(100vw - 400px));
+  width: min(600px, calc(100vw - var(--chat-panel-width) - 400px));
   display: flex;
   align-items: center;
   background: var(--bg-panel);

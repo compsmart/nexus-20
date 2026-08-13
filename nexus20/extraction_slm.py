@@ -53,7 +53,7 @@ class SlmExtractor:
         passes: Optional[int] = None,
         json_format: Optional[bool] = None,
         min_confidence: float = 0.0,
-        max_new_tokens: int = 2048,
+        max_new_tokens: int = 8192,
         num_ctx: int = 8192,
     ) -> None:
         self.model = model or os.environ.get("NEXUS20_OLLAMA_MODEL", "qwen36-text")

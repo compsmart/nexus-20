@@ -66,14 +66,23 @@ class FocusEntry:
 
 @dataclass
 class EpisodeBuffer:
-    """Per-session conversational state."""
+    """Per-session conversational state.
+
+    Two layers:
+      - ``focus`` — bounded LRU stack of resolved entities (subjects + answers)
+        used by the symbolic pipeline for anaphora resolution.
+      - ``transcript`` — bounded list of {role, text} pairs used by the LLM
+        chat composer to build multi-turn context.
+    """
     session_id: str = "default"
     max_turns: int = 16
     max_focus: int = 12
+    max_transcript: int = 24  # up to 12 user/assistant pairs
     turn: int = 0
     focus: deque[FocusEntry] = field(default_factory=deque)
     last_question: str = ""
     last_answer: str = ""
+    transcript: list[dict] = field(default_factory=list)
 
     def push(self, entry: FocusEntry) -> None:
         # de-dupe: if this EID is already on the stack, move it to the front
@@ -96,6 +105,24 @@ class EpisodeBuffer:
         self.last_question = question
         self.last_answer = answer
         self.turn += 1
+
+    # ── transcript ────────────────────────────────────────────────────────
+
+    def append_message(self, role: str, text: str) -> None:
+        """Append a chat-style message to the bounded transcript."""
+        if not text:
+            return
+        self.transcript.append({"role": role, "text": text})
+        if len(self.transcript) > self.max_transcript:
+            # drop oldest, but keep pairs aligned by trimming from the front.
+            overflow = len(self.transcript) - self.max_transcript
+            del self.transcript[:overflow]
+
+    def history_pairs(self, *, pairs: int) -> list[dict]:
+        """Return up to ``pairs`` user/assistant turn pairs (most recent)."""
+        if pairs <= 0 or not self.transcript:
+            return []
+        return list(self.transcript[-(pairs * 2):])
 
     # ── resolution ────────────────────────────────────────────────────────
 

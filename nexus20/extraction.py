@@ -85,17 +85,25 @@ def _parse_json_triples(raw: str, domain: str = "", source: str = "") -> list[Ex
     try:
         items, _ = decoder.raw_decode(raw, start)
     except (json.JSONDecodeError, ValueError):
-        # Fallback: try stripping trailing content after last ']'
+        # Fallback 1: try stripping trailing content after last ']'
         end = raw.rfind("]")
-        if end <= start:
-            logger.warning("parse_json_triples: no matching ']' in %d-char response: %.300s",
+        if end > start:
+            try:
+                items = json.loads(raw[start:end + 1])
+            except (json.JSONDecodeError, ValueError):
+                items = None
+
+        # Fallback 2: handle truncated output (token budget hit) by scanning
+        # for the last complete top-level object and closing the array there.
+        # This is what saves us when the SLM ran out of tokens mid-object —
+        # we still get every fully-formed triple before the truncation point.
+        if items is None:
+            items = _recover_truncated_json_array(raw, start)
+
+        if items is None:
+            logger.warning("parse_json_triples: JSON decode failed — even truncation "
+                           "recovery returned nothing. Response: %d chars, first 300: %.300s",
                            len(raw), raw[:300])
-            return []
-        try:
-            items = json.loads(raw[start:end + 1])
-        except (json.JSONDecodeError, ValueError) as exc:
-            logger.warning("parse_json_triples: JSON decode failed: %s | response: %d chars, "
-                           "first 300: %.300s", exc, len(raw), raw[:300])
             return []
 
     if not isinstance(items, list):
@@ -123,6 +131,57 @@ def _parse_json_triples(raw: str, domain: str = "", source: str = "") -> list[Ex
     if skipped:
         logger.info("parse_json_triples: %d items parsed, %d skipped (missing fields)", len(out), skipped)
     return out
+
+
+def _recover_truncated_json_array(raw: str, start: int) -> list | None:
+    """Scan a possibly-truncated JSON array for the last complete object.
+
+    Returns a list containing every fully-formed top-level object before the
+    truncation point, or None if nothing was recoverable. Handles the common
+    case where the SLM ran out of token budget mid-fact.
+
+    The scanner walks the array body, tracking string state and brace depth
+    so it never trips over braces or brackets inside JSON strings.
+    """
+    n = len(raw)
+    i = start + 1  # skip the opening '['
+    in_str = False
+    esc = False
+    depth = 0
+    obj_start: int | None = None
+    last_complete_end: int = -1
+    while i < n:
+        c = raw[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+        else:
+            if c == '"':
+                in_str = True
+            elif c == "{":
+                if depth == 0:
+                    obj_start = i
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0 and obj_start is not None:
+                    last_complete_end = i
+                    obj_start = None
+            elif c == "]" and depth == 0:
+                # Already balanced — stop.
+                break
+        i += 1
+    if last_complete_end < 0:
+        return None
+    candidate = raw[start:last_complete_end + 1] + "]"
+    try:
+        return json.loads(candidate)
+    except (json.JSONDecodeError, ValueError):
+        return None
 
 
 def _deduplicate(triples: list[ExtractedTriple]) -> list[ExtractedTriple]:

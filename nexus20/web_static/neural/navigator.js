@@ -101,6 +101,13 @@ class NeuralNavigator {
   _bindInput() {
     const canvas = this.canvas;
 
+    // Translate viewport-relative mouse coords into canvas-local coords.
+    // Necessary now that the canvas is offset by the chat panel.
+    const canvasXY = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    };
+
     canvas.addEventListener('mousedown', (e) => {
       if (e.button === 0) {
         this.isPanning = true;
@@ -118,7 +125,8 @@ class NeuralNavigator {
         this.renderer.viewport.y = this.viewportStart.y - dy;
       }
 
-      this.renderer.hoveredEid = this.renderer.hitTest(e.clientX, e.clientY);
+      const { x, y } = canvasXY(e);
+      this.renderer.hoveredEid = this.renderer.hitTest(x, y);
       canvas.style.cursor = this.renderer.hoveredEid ? 'pointer' : (this.isPanning ? 'grabbing' : 'grab');
     });
 
@@ -126,7 +134,8 @@ class NeuralNavigator {
       if (e.button === 0) {
         const moved = Math.abs(e.clientX - this.panStart.x) + Math.abs(e.clientY - this.panStart.y);
         if (moved < 5) {
-          this._handleClick(e.clientX, e.clientY);
+          const { x, y } = canvasXY(e);
+          this._handleClick(x, y);
         }
         this.isPanning = false;
         document.body.classList.remove('panning');
@@ -134,7 +143,8 @@ class NeuralNavigator {
     });
 
     canvas.addEventListener('dblclick', (e) => {
-      const eid = this.renderer.hitTest(e.clientX, e.clientY);
+      const { x, y } = canvasXY(e);
+      const eid = this.renderer.hitTest(x, y);
       if (eid) {
         this.renderer.selectedEid = eid;
         this.animator.flyTo(eid, this.layout);
@@ -144,12 +154,13 @@ class NeuralNavigator {
 
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const worldBefore = this.renderer.screenToWorld(e.clientX, e.clientY);
+      const { x, y } = canvasXY(e);
+      const worldBefore = this.renderer.screenToWorld(x, y);
 
       const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
       this.renderer.viewport.zoom = Math.max(0.08, Math.min(5, this.renderer.viewport.zoom * zoomFactor));
 
-      const worldAfter = this.renderer.screenToWorld(e.clientX, e.clientY);
+      const worldAfter = this.renderer.screenToWorld(x, y);
       this.renderer.viewport.x -= (worldAfter.x - worldBefore.x);
       this.renderer.viewport.y -= (worldAfter.y - worldBefore.y);
     }, { passive: false });
@@ -157,11 +168,14 @@ class NeuralNavigator {
     canvas.addEventListener('contextmenu', (e) => {
       e.preventDefault();
 
-      const eid = this.renderer.hitTest(e.clientX, e.clientY);
-      const edge = this.renderer.hitTestEdge(e.clientX, e.clientY);
+      const { x, y } = canvasXY(e);
+      const eid = this.renderer.hitTest(x, y);
+      const edge = this.renderer.hitTestEdge(x, y);
 
       if (eid) {
         this.renderer.selectedEid = eid;
+        // Context menu uses viewport-relative coords for absolute positioning
+        // — keep the original clientX/Y here.
         this.hud.showContextMenu(e.clientX, e.clientY, { type: 'entity', eid });
       } else if (edge) {
         this.hud.showContextMenu(e.clientX, e.clientY, { type: 'edge', fact: edge });
@@ -281,3 +295,14 @@ class NeuralNavigator {
 
 const navigator = new NeuralNavigator();
 navigator.init();
+
+// Boot the chat panel. Done after NeuralNavigator so Chat can reach the
+// renderer/animator/graph for click-through highlighting from evidence rows.
+window.layout = navigator.layout;  // legacy global used by chat.flyTo path
+if (window.Chat) {
+  window.chat = new window.Chat({
+    renderer: navigator.renderer,
+    animator: navigator.animator,
+    graph: navigator.graph,
+  });
+}

@@ -1,13 +1,43 @@
+# Secrets -- never commit. Use .env.example as the template.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# Python
 __pycache__/
 *.py[cod]
-*.pyo
-.pytest_cache/
+*.egg
 *.egg-info/
-dist/
 build/
+dist/
 .venv/
 venv/
 env/
-*.egg
-.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Model weights and training artifacts -- rebuild with the seed/train scripts
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+artifacts/
+checkpoints/
+nexus_checkpoint/
+
+# Local databases and caches
+*.sqlite
+*.sqlite3
+*.db
+.cache/
+
+# Logs and scratch
 *.log
+.claude/
+
+# Runtime event log written by the temporal layer
+nexus20/data/events.jsonl

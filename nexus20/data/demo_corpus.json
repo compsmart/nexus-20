@@ -1,0 +1,99 @@
+{
+  "_comment": "Source-of-truth demo corpus for NEXUS-20. `python scripts/seed_demo.py` compiles this into demo_store.json + demo_table.json, which is what the demo and web UI load. Built to exercise the things this architecture is actually for: opaque entity IDs behind ambiguous surface names, aliases, multi-valued facts, and 3-hop / 4-hop chains resolved by the tree walker.",
+
+  "entities": [
+    {"canonical": "Apple", "type": "company", "aliases": ["Apple Inc", "Apple Computer", "AAPL"]},
+    {"canonical": "Microsoft", "type": "company", "aliases": ["MSFT", "Microsoft Corporation"]},
+    {"canonical": "Nvidia", "type": "company", "aliases": ["NVDA"]},
+    {"canonical": "OpenAI", "type": "company", "aliases": []},
+
+    {"canonical": "Tim Cook", "type": "person", "aliases": ["Timothy Cook"]},
+    {"canonical": "Satya Nadella", "type": "person", "aliases": []},
+    {"canonical": "Jensen Huang", "type": "person", "aliases": []},
+    {"canonical": "Sam Altman", "type": "person", "aliases": []},
+    {"canonical": "Lisa Chen", "type": "person", "aliases": ["Dr Chen", "L Chen"]},
+
+    {"canonical": "Cupertino", "type": "city", "aliases": []},
+    {"canonical": "Redmond", "type": "city", "aliases": []},
+    {"canonical": "Santa Clara", "type": "city", "aliases": []},
+    {"canonical": "San Francisco", "type": "city", "aliases": ["SF"]},
+    {"canonical": "Hyderabad", "type": "city", "aliases": []},
+    {"canonical": "Mobile", "type": "city", "aliases": ["Mobile Alabama"]},
+
+    {"canonical": "California", "type": "state", "aliases": ["CA"]},
+    {"canonical": "Washington", "type": "state", "aliases": ["Washington State", "WA"]},
+    {"canonical": "Alabama", "type": "state", "aliases": ["AL"]},
+
+    {"canonical": "United States", "type": "country", "aliases": ["USA", "US", "America"]},
+    {"canonical": "India", "type": "country", "aliases": []},
+
+    {"canonical": "iPhone", "type": "product", "aliases": []},
+    {"canonical": "Windows", "type": "product", "aliases": []},
+    {"canonical": "CUDA", "type": "product", "aliases": []},
+
+    {"canonical": "Stanford University", "type": "university", "aliases": ["Stanford"]},
+    {"canonical": "Auburn University", "type": "university", "aliases": ["Auburn"]},
+    {"canonical": "Manipal Institute of Technology", "type": "university", "aliases": ["Manipal"]}
+  ],
+
+  "facts": [
+    ["Apple|company", "headquartered_in", "Cupertino|city"],
+    ["Microsoft|company", "headquartered_in", "Redmond|city"],
+    ["Nvidia|company", "headquartered_in", "Santa Clara|city"],
+    ["OpenAI|company", "headquartered_in", "San Francisco|city"],
+
+    ["Cupertino|city", "located_in", "California|state"],
+    ["Santa Clara|city", "located_in", "California|state"],
+    ["San Francisco|city", "located_in", "California|state"],
+    ["Redmond|city", "located_in", "Washington|state"],
+    ["Mobile|city", "located_in", "Alabama|state"],
+
+    ["California|state", "located_in", "United States|country"],
+    ["Washington|state", "located_in", "United States|country"],
+    ["Alabama|state", "located_in", "United States|country"],
+    ["Hyderabad|city", "located_in", "India|country"],
+
+    ["Apple|company", "ceo_of", "Tim Cook|person"],
+    ["Microsoft|company", "ceo_of", "Satya Nadella|person"],
+    ["Nvidia|company", "ceo_of", "Jensen Huang|person"],
+    ["OpenAI|company", "ceo_of", "Sam Altman|person"],
+
+    ["Tim Cook|person", "born_in", "Mobile|city"],
+    ["Satya Nadella|person", "born_in", "Hyderabad|city"],
+    ["Tim Cook|person", "studied_at", "Auburn University|university"],
+    ["Satya Nadella|person", "studied_at", "Manipal Institute of Technology|university"],
+    ["Jensen Huang|person", "studied_at", "Stanford University|university"],
+
+    ["Auburn University|university", "located_in", "Alabama|state"],
+    ["Stanford University|university", "located_in", "California|state"],
+    ["Manipal Institute of Technology|university", "located_in", "India|country"],
+
+    ["Apple|company", "makes", "iPhone|product"],
+    ["Microsoft|company", "makes", "Windows|product"],
+    ["Nvidia|company", "makes", "CUDA|product"],
+
+    ["Lisa Chen|person", "works_at", "Nvidia|company"],
+    ["Lisa Chen|person", "works_at", "Stanford University|university"],
+    ["Lisa Chen|person", "studied_at", "Stanford University|university"],
+    ["Lisa Chen|person", "born_in", "San Francisco|city"],
+
+    ["Jensen Huang|person", "born_in", "Taipei"]
+  ],
+
+  "demo_questions": [
+    {"q": "Where is Apple headquartered?", "expect": "Cupertino", "hops": 1},
+    {"q": "Who is the CEO of Microsoft?", "expect": "Satya Nadella", "hops": 1},
+    {"q": "Where is AAPL headquartered?", "expect": "Cupertino", "hops": 1,
+     "note": "alias resolution: AAPL -> the Apple EID"},
+    {"q": "Apple headquartered_in located_in", "expect": "California", "hops": 2,
+     "note": "explicit relation chain: the walker consumes one hop at a time"},
+    {"q": "Apple headquartered_in located_in located_in", "expect": "United States", "hops": 3},
+    {"q": "Microsoft ceo_of studied_at located_in", "expect": "India", "hops": 3},
+    {"q": "Apple ceo_of studied_at located_in located_in", "expect": "United States", "hops": 4,
+     "note": "4-hop: Apple -> Tim Cook -> Auburn -> Alabama -> United States"},
+    {"q": "Lisa Chen works_at", "expect": ["Nvidia", "Stanford University"], "hops": 1,
+     "note": "multi-valued: set_valued_probe returns every match above threshold, not argmax"},
+    {"q": "Who is the king of Atlantis?", "expect": null, "hops": 0,
+     "note": "unknown subject; abstains rather than guessing"}
+  ]
+}

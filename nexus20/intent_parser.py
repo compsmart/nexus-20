@@ -22,6 +22,10 @@ from .encoder import TextEncoder, cosine_scores
 
 
 def _norm(text: str) -> str:
+    # Strip possessive 's / 's before lower-casing so "Iron Man's name" and
+    # "iron man's name" both become "iron man name". This is generic English
+    # surface processing, not a relation-synonym table.
+    text = re.sub(r"[’']s\b", "", text)
     return re.sub(r"[^a-z0-9 ]+", " ", text.lower().replace("_", " "))
 
 
@@ -66,11 +70,13 @@ class IntentParser:
         encoder: TextEncoder | None = None,
         relation_aliases: Mapping[str, Sequence[str]] | None = None,
         router=None,  # optional FactRouter for sentence-level fallback
+        raw_index=None,  # optional RawSentenceIndex for raw-MiniLM fallback
     ) -> None:
         self.relations = list(relations)
         self.encoder = encoder or TextEncoder(output_dim=2048)
         self.relation_aliases = self._build_relation_aliases(relation_aliases or {})
         self.router = router
+        self.raw_index = raw_index
         if self.relations:
             self.encoder.fit(self.relations)
             self._rel_matrix = np.vstack([self.encoder.symbol(r) for r in self.relations])
@@ -91,6 +97,11 @@ class IntentParser:
         # ClarificationRequests.
         relations = list(lexical)
 
+        # Fallback priority: raw MiniLM first (preserves paraphrase signal),
+        # then HRR-encoded FactRouter, then token-level cosine.
+        if not relations and self.raw_index is not None:
+            hits = self.raw_index.route(question, top_k=3)
+            relations = list(dict.fromkeys(h.fact.relation for h in hits))
         if not relations and self.router is not None:
             hits = self.router.route(question, top_k=3)
             relations = list(dict.fromkeys(h.fact.relation for h in hits))

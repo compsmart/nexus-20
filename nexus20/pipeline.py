@@ -13,11 +13,20 @@ from dataclasses import asdict, dataclass, field
 from typing import Mapping, Optional, Sequence, Union
 
 from .disambiguator import Disambiguator
-from .hrr_store import HRRStore, ProbeStep
+from .hrr_store import HRRStore, ProbeStep, _key
 from .ids import EntityId, EntityTable
 from .intent_parser import Intent, IntentParser
 from .reader import ExtractiveReader
-from .router import FactRouter
+
+
+def _default_reader():
+    """Gemini when a key is configured, otherwise the extractive baseline."""
+    try:
+        from .gemini_backend import make_reader
+        return make_reader()
+    except Exception:
+        return ExtractiveReader()
+from .router import FactRouter, RawSentenceIndex
 from .schema import (
     Answer,
     AnswerSet,
@@ -57,6 +66,7 @@ class Nexus20Pipeline:
     schema: RelationSchema
     walker: TreeWalker
     router: FactRouter | None = None
+    raw_index: RawSentenceIndex | None = None
     reader: object | None = None  # ExtractiveReader or SLM shim with .answer()
     abstain_threshold: float = 0.0
     use_reader_for_collapse: bool = True
@@ -86,8 +96,10 @@ class Nexus20Pipeline:
         threshold: Optional[float] = None,
     ) -> "Nexus20Pipeline":
         router = FactRouter(store=store, table=table, encoder=store.encoder)
+        raw_index = RawSentenceIndex(store=store, table=table, encoder=store.encoder)
         parser = IntentParser(
-            relations=store.relations, encoder=store.encoder, router=router
+            relations=store.relations, encoder=store.encoder, router=router,
+            raw_index=raw_index,
         )
         walker = TreeWalker(
             store=store,
@@ -97,6 +109,7 @@ class Nexus20Pipeline:
             beam=beam,
             threshold=threshold,
             router=router,
+            raw_index=raw_index,
         )
         return cls(
             store=store,
@@ -105,7 +118,10 @@ class Nexus20Pipeline:
             schema=schema,
             walker=walker,
             router=router,
-            reader=reader or ExtractiveReader(),
+            raw_index=raw_index,
+            # Resolved from NEXUS20_READER: "gemini" (hosted, default when an
+            # API key is present) or "extractive" (tail of the walked chain).
+            reader=reader or _default_reader(),
         )
 
     # ------------------------------------------------------------------
@@ -158,20 +174,77 @@ class Nexus20Pipeline:
         else:
             disambig = self._get_disambig()
             d = disambig.resolve(intent.subject_phrase, context=context)
-            if not d.candidates:
-                return Answer.empty(reason="unknown_subject")
-            if d.ambiguous and intent.cardinality == "one":
-                return ClarificationRequest.entity(
-                    [(self.table.label(eid), conf) for eid, conf in d.candidates],
-                    surface=intent.subject_phrase,
-                )
-            roots = [eid for eid, _ in d.candidates]
-            resolved_subject_eid = roots[0].eid if roots else None
+            # Sentence-mode fallback: when Disambiguator fails entirely, use
+            # raw MiniLM to recover subject+relation jointly from top fact hit.
+            # Only accept high-confidence matches AND require token overlap
+            # between the recovered subject and the question — without this
+            # guard, off-topic questions ("What is the capital of Atlantis?")
+            # get hijacked to the closest-cosine entity in the store
+            # (cairo / paris / etc.) and the walker happily grounds the wrong
+            # chain. Same overlap heuristic as ``_sentence_fallback``.
+            if not d.candidates and self.raw_index is not None:
+                hits = self.raw_index.route(question, top_k=3, threshold=0.5)
+                if hits:
+                    import re as _re
+                    q_tokens = {t for t in _re.findall(r"[a-z0-9]+", question.lower())
+                                if len(t) >= 3}
+
+                    def _overlaps(text: str) -> bool:
+                        tokens = {t for t in _re.findall(r"[a-z0-9]+", text.lower())
+                                  if len(t) >= 3}
+                        return bool(q_tokens & tokens)
+
+                    chosen_hit = None
+                    for h in hits:
+                        sk = _key(h.fact.subject)
+                        try:
+                            label = self.table.label(EntityId(sk))
+                        except Exception:
+                            label = sk
+                        if _overlaps(label):
+                            chosen_hit = h
+                            break
+                    if chosen_hit is not None:
+                        try:
+                            forced_eid = EntityId(_key(chosen_hit.fact.subject))
+                            recovered = list(dict.fromkeys(
+                                h.fact.relation for h in hits
+                            ))
+                            if recovered and not intent.relation_phrases:
+                                intent.relation_phrases.extend(recovered)
+                            roots = [forced_eid]
+                            resolved_subject_eid = forced_eid.eid
+                            d = None
+                        except Exception:
+                            d = disambig.resolve(intent.subject_phrase, context=context)
+            if d is not None:
+                if not d.candidates:
+                    return self._sentence_fallback(question, reason="unknown_subject")
+                if d.ambiguous and intent.cardinality == "one":
+                    return ClarificationRequest.entity(
+                        [(self.table.label(eid), conf) for eid, conf in d.candidates],
+                        surface=intent.subject_phrase,
+                    )
+                roots = [eid for eid, _ in d.candidates]
+                resolved_subject_eid = roots[0].eid if roots else None
+                # Track top disambig confidence; the fallback uses this to
+                # decide whether to trust the subject restriction.
+                top_subject_conf = float(d.candidates[0][1]) if d.candidates else 0.0
+            else:
+                top_subject_conf = 1.0  # came in via raw_index forced_eid
 
         chains = self.walker.walk(intent, roots)
 
         if not chains:
-            return Answer.empty(reason="not_found")
+            # Only restrict the cosine fallback to the resolved subject when
+            # disambig was confident. Low-conf subjects (~0.6 from cosine
+            # fuzzy match) are often wrong — searching globally then beats
+            # filtering to the wrong entity's facts.
+            confident = locals().get("top_subject_conf", 1.0) >= 0.8
+            return self._sentence_fallback(
+                question, reason="not_found",
+                subject_eids=[r.eid for r in roots] if (roots and confident) else None,
+            )
 
         # Collapse terminals across branches.
         terminals: dict[str, float] = {}
@@ -190,7 +263,11 @@ class Nexus20Pipeline:
                 chain_by_terminal[t] = [asdict(s) for s in ch.path]
 
         if not terminals:
-            return Answer.empty(reason="below_threshold")
+            confident = locals().get("top_subject_conf", 1.0) >= 0.8
+            return self._sentence_fallback(
+                question, reason="below_threshold",
+                subject_eids=[r.eid for r in roots] if (roots and confident) else None,
+            )
 
         # Tie-break by sentence-cosine: when multiple terminals share the
         # same min_score (typically 1.0 from direct fact_index hits), rank
@@ -281,6 +358,104 @@ class Nexus20Pipeline:
             provenance=provenance_by_terminal[best_terminal],
             chain=chain_by_terminal[best_terminal],
         )
+
+    # ------------------------------------------------------------------
+    # Sentence-cosine fallback. When the symbolic path can't resolve the
+    # question (parser couldn't ground a relation, walker found no chain,
+    # disambiguator missed the subject), embed the question and return the
+    # top-scoring fact-as-sentence — same machinery the FactRouter and
+    # RawSentenceIndex already maintain. This gives nexus-20 nexus-18-quality
+    # 1-hop fallback without compromising its multi-hop primacy: symbolic
+    # always wins when it has an answer; sentence cosine only fires when it
+    # doesn't.
+    #
+    # Threshold guards against returning unrelated facts when the question
+    # genuinely has no answer. Default 0.5 matches the existing parser-side
+    # raw_index fallback. Confidence is reported as the cosine score so
+    # callers can see this is weaker than a walker-grounded answer.
+    # Cosine threshold: must clear this for any fallback hit to be returned.
+    # Set conservatively — a weak topical match below 0.7 is rarely an answer
+    # to the actual question.
+    SENTENCE_FALLBACK_THRESHOLD: float = 0.7
+
+    def _sentence_fallback(self, question: str, *, reason: str,
+                            subject_eids: list[str] | None = None
+                            ) -> "PipelineOutput":
+        """Cosine-rank fact sentences against the question, return the best.
+
+        Two guards prevent off-topic false positives without resorting to
+        synonym tables:
+
+        1. Cosine threshold (``SENTENCE_FALLBACK_THRESHOLD``).
+        2. Question-overlap check: the top hit's subject (or relation) must
+           share at least one alphanumeric token with the question. If you
+           asked about Iron Man and the hit is about someone else, reject.
+
+        ``subject_eids``: when the symbolic path resolved a subject confidently
+        but the walker couldn't ground a chain, restrict the search to that
+        subject's facts. Otherwise search all facts.
+        """
+        index = self.raw_index if self.raw_index is not None else self.router
+        if index is None:
+            return Answer.empty(reason=reason)
+
+        # Pull top-3 so we can scan past a single off-topic high scorer.
+        if subject_eids:
+            hits = index.route_from_subjects(
+                subject_eids, question, top_k=3,
+                threshold=self.SENTENCE_FALLBACK_THRESHOLD,
+            )
+        else:
+            hits = index.route(
+                question, top_k=3,
+                threshold=self.SENTENCE_FALLBACK_THRESHOLD,
+            )
+        if not hits:
+            return Answer.empty(reason=reason)
+
+        # Question token set for overlap check. We use raw alphanumeric tokens
+        # of length >= 3 to skip stopwords without curating a list.
+        q_tokens = {t for t in re.findall(r"[a-z0-9]+", question.lower()) if len(t) >= 3}
+
+        def _overlaps(text: str) -> bool:
+            tokens = {t for t in re.findall(r"[a-z0-9]+", text.lower()) if len(t) >= 3}
+            return bool(q_tokens & tokens)
+
+        # When the disambiguator handed us a subject we should trust it.
+        # Otherwise the answer must be about a subject the question
+        # actually mentions — relation-only or object-only overlaps are
+        # not enough (they let off-topic abstain queries pass through:
+        # "capital of Atlantis" matches relation "capital_of" without ever
+        # mentioning a real entity).
+        trusted_subjects = set(subject_eids or [])
+
+        for hit in hits:
+            subj = hit.fact.subject
+            subj_str = subj.eid if isinstance(subj, EntityId) else str(subj)
+            try:
+                subj_label = self.table.label(EntityId(subj_str))
+            except (KeyError, Exception):
+                subj_label = subj_str
+            if subj_str in trusted_subjects:
+                accept = True  # disambig was confident
+            else:
+                accept = _overlaps(subj_label)
+            if not accept:
+                continue
+            obj = hit.fact.object
+            obj_str = obj.eid if isinstance(obj, EntityId) else str(obj)
+            return Answer(
+                value=self._render(obj_str),
+                confidence=float(hit.score),
+                provenance=[Provenance(confidence=float(hit.score))],
+                chain=[{
+                    "subject": subj_str,
+                    "relation": hit.fact.relation,
+                    "object": obj_str,
+                }],
+                reason=f"sentence_fallback({reason})",
+            )
+        return Answer.empty(reason=reason)
 
     # ------------------------------------------------------------------
     def _render(self, terminal: str) -> str:

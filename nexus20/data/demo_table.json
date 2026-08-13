@@ -1,0 +1,260 @@
+{
+  "counter": 26,
+  "records": [
+    {
+      "eid": "ent_00001",
+      "canonical": "Apple",
+      "type": "company",
+      "aliases": [
+        "aapl",
+        "apple",
+        "apple computer",
+        "apple inc"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00002",
+      "canonical": "Microsoft",
+      "type": "company",
+      "aliases": [
+        "microsoft",
+        "microsoft corporation",
+        "msft"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00003",
+      "canonical": "Nvidia",
+      "type": "company",
+      "aliases": [
+        "nvda",
+        "nvidia"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00004",
+      "canonical": "OpenAI",
+      "type": "company",
+      "aliases": [
+        "openai"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00005",
+      "canonical": "Tim Cook",
+      "type": "person",
+      "aliases": [
+        "tim cook",
+        "timothy cook"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00006",
+      "canonical": "Satya Nadella",
+      "type": "person",
+      "aliases": [
+        "satya nadella"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00007",
+      "canonical": "Jensen Huang",
+      "type": "person",
+      "aliases": [
+        "jensen huang"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00008",
+      "canonical": "Sam Altman",
+      "type": "person",
+      "aliases": [
+        "sam altman"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00009",
+      "canonical": "Lisa Chen",
+      "type": "person",
+      "aliases": [
+        "dr chen",
+        "l chen",
+        "lisa chen"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00010",
+      "canonical": "Cupertino",
+      "type": "city",
+      "aliases": [
+        "cupertino"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00011",
+      "canonical": "Redmond",
+      "type": "city",
+      "aliases": [
+        "redmond"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00012",
+      "canonical": "Santa Clara",
+      "type": "city",
+      "aliases": [
+        "santa clara"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00013",
+      "canonical": "San Francisco",
+      "type": "city",
+      "aliases": [
+        "san francisco",
+        "sf"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00014",
+      "canonical": "Hyderabad",
+      "type": "city",
+      "aliases": [
+        "hyderabad"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00015",
+      "canonical": "Mobile",
+      "type": "city",
+      "aliases": [
+        "mobile",
+        "mobile alabama"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00016",
+      "canonical": "California",
+      "type": "state",
+      "aliases": [
+        "ca",
+        "california"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00017",
+      "canonical": "Washington",
+      "type": "state",
+      "aliases": [
+        "wa",
+        "washington",
+        "washington state"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00018",
+      "canonical": "Alabama",
+      "type": "state",
+      "aliases": [
+        "al",
+        "alabama"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00019",
+      "canonical": "United States",
+      "type": "country",
+      "aliases": [
+        "america",
+        "united states",
+        "us",
+        "usa"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00020",
+      "canonical": "India",
+      "type": "country",
+      "aliases": [
+        "india"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00021",
+      "canonical": "iPhone",
+      "type": "product",
+      "aliases": [
+        "iphone"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00022",
+      "canonical": "Windows",
+      "type": "product",
+      "aliases": [
+        "windows"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00023",
+      "canonical": "CUDA",
+      "type": "product",
+      "aliases": [
+        "cuda"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00024",
+      "canonical": "Stanford University",
+      "type": "university",
+      "aliases": [
+        "stanford",
+        "stanford university"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00025",
+      "canonical": "Auburn University",
+      "type": "university",
+      "aliases": [
+        "auburn",
+        "auburn university"
+      ],
+      "context": {}
+    },
+    {
+      "eid": "ent_00026",
+      "canonical": "Manipal Institute of Technology",
+      "type": "university",
+      "aliases": [
+        "manipal",
+        "manipal institute of technology"
+      ],
+      "context": {}
+    }
+  ]
+}

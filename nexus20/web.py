@@ -693,6 +693,98 @@ class WebState:
             "n_facts": len(self.store.facts),
         }
 
+    # ── evidence retrieval for chat-LLM composition ─────────────────────
+
+    def _retrieve_evidence(self, question: str, *, episode=None,
+                            top_k: int = 8, min_score: float = 0.3) -> list[dict]:
+        """Return top-K facts ranked by sentence cosine, with overlap guard.
+
+        Reuses the same RawSentenceIndex the pipeline uses for its
+        sentence-cosine fallback. When the disambiguator is confident about
+        a subject, the search is restricted to that subject's facts; when
+        not, it goes global. Token-overlap heuristic from
+        ``pipeline._sentence_fallback`` filters off-topic high-cosine hits.
+
+        Args:
+            question: the user's raw message.
+            episode: optional EpisodeBuffer; recent focus EIDs are added
+                as candidate subjects so anaphora-rich follow-ups don't
+                lose context.
+            top_k: max facts returned.
+            min_score: cosine floor — below this, drop the hit.
+        """
+        import re as _re
+        pipe = self.pipeline
+        if pipe.raw_index is None or not self.store.facts:
+            return []
+
+        # Disambiguate the subject. Reuse the cached disambiguator.
+        intent = pipe.parser.parse(question)
+        disambig = pipe._get_disambig()
+        d = disambig.resolve(intent.subject_phrase)
+        cands = list(d.candidates) if d.candidates else []
+        confident_eids = [eid.eid for eid, sc in cands if sc >= 0.8]
+
+        # Add recent episode-focus EIDs as fallback candidates so questions
+        # like "who created him?" can use Iron Man as context.
+        if episode is not None and getattr(episode, "focus", None):
+            for entry in list(episode.focus)[:3]:
+                if entry.eid not in confident_eids:
+                    confident_eids.append(entry.eid)
+
+        # Try subject-restricted first when we have any candidates.
+        hits = []
+        if confident_eids:
+            hits = pipe.raw_index.route_from_subjects(
+                confident_eids, question, top_k=top_k, threshold=min_score,
+            )
+        if not hits:
+            hits = pipe.raw_index.route(question, top_k=top_k,
+                                          threshold=min_score)
+
+        # Token-overlap guard — same heuristic as pipeline._sentence_fallback.
+        q_tokens = {t for t in _re.findall(r"[a-z0-9]+", question.lower())
+                    if len(t) >= 3}
+
+        def _overlaps(text: str) -> bool:
+            tokens = {t for t in _re.findall(r"[a-z0-9]+", text.lower())
+                      if len(t) >= 3}
+            return bool(q_tokens & tokens)
+
+        out: list[dict] = []
+        for hit in hits:
+            f = hit.fact
+            sk = f.subject.eid if isinstance(f.subject, EntityId) else str(f.subject)
+            ok = f.object.eid if isinstance(f.object, EntityId) else str(f.object)
+            try:
+                s_label = self.table.label(EntityId(sk))
+            except Exception:
+                s_label = sk
+            try:
+                o_label = self.table.label(EntityId(ok))
+            except Exception:
+                o_label = ok
+            rel = f.relation.replace("_", " ")
+            # Accept if subject or relation overlaps the question, OR the
+            # subject is on the episode focus stack (anaphora).
+            if confident_eids and sk in confident_eids:
+                accept = True  # already chosen as relevant
+            else:
+                accept = _overlaps(s_label) or _overlaps(rel) or _overlaps(o_label)
+            if not accept:
+                continue
+            out.append({
+                "subject_eid": sk,
+                "subject_label": s_label,
+                "relation": f.relation,
+                "object_eid": ok if isinstance(f.object, EntityId) else None,
+                "object_label": o_label,
+                "score": float(hit.score),
+            })
+            if len(out) >= top_k:
+                break
+        return out
+
     # ── chat (W2) ─────────────────────────────────────────────────────────
 
     def chat(self, payload: dict) -> dict:
@@ -1379,6 +1471,15 @@ class NexusWebHandler(BaseHTTPRequestHandler):
         if path == "/api/ingest/text/preview/stream":
             self._handle_ingest_stream()
             return
+        if path == "/api/ingest/url/preview/stream":
+            self._handle_ingest_url_stream(commit=False)
+            return
+        if path == "/api/ingest/url/stream":
+            self._handle_ingest_url_stream(commit=True)
+            return
+        if path == "/api/chat/llm/stream":
+            self._handle_chat_llm_stream()
+            return
         routes = {
             "/api/entities":             self.state.add_entity,
             "/api/facts":                self.state.add_fact,
@@ -1438,6 +1539,184 @@ class NexusWebHandler(BaseHTTPRequestHandler):
             self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
         except Exception as exc:
             self._send_error(HTTPStatus.INTERNAL_SERVER_ERROR, str(exc))
+
+    def _handle_ingest_url_stream(self, *, commit: bool = False) -> None:
+        """Stream extraction over a fetched URL.
+
+        Avoids the browser's ~30s fetch timeout by emitting SSE events as
+        the extractor streams chunks. Caller should treat each ``data:``
+        line as a JSON event matching the same schema as
+        ``/api/ingest/text/preview/stream``.
+        """
+        try:
+            payload = self._read_json()
+            url = str(payload.get("url") or "").strip()
+            if not url:
+                self._send_error(HTTPStatus.BAD_REQUEST, "url is required")
+                return
+            domain = str(payload.get("domain") or "web")
+            commit = bool(payload.get("commit", commit))
+
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.send_header("X-Accel-Buffering", "no")
+            self.end_headers()
+
+            def _emit(evt: dict) -> None:
+                data = json.dumps(_to_jsonable(evt), ensure_ascii=False)
+                self.wfile.write(f"data: {data}\n\n".encode("utf-8"))
+                self.wfile.flush()
+
+            _emit({"type": "fetching", "url": url})
+            try:
+                text, source = self.state._fetch_content(url)
+            except Exception as exc:
+                _emit({"type": "error", "message": f"fetch failed: {exc}"})
+                return
+            _emit({"type": "fetched", "source": source, "text_chars": len(text)})
+
+            extractor = self.state._extractor
+            triples_accum: list = []
+            for event in extractor.extract_stream(text, domain=domain, source=source):
+                evt_data = dict(event)
+                if event["type"] == "result":
+                    triples_accum = event["triples"]
+                    evt_data["triples"] = self.state._triples_to_facts_preview(triples_accum)
+                _emit(evt_data)
+
+            if commit and triples_accum:
+                stats = self.state._commit_triples(triples_accum)
+                _emit({"type": "committed", **stats})
+        except Exception as exc:
+            try:
+                err = json.dumps({"type": "error", "message": str(exc)},
+                                 ensure_ascii=False)
+                self.wfile.write(f"data: {err}\n\n".encode("utf-8"))
+                self.wfile.flush()
+            except Exception:
+                pass
+
+    def _handle_chat_llm_stream(self) -> None:
+        """Memory-augmented chat: retrieve evidence → stream LLM tokens.
+
+        SSE event types emitted:
+          {type: "classify", mode: "ask" | "ingest"}
+          {type: "evidence", facts: [...]}            (only on ask)
+          {type: "ingest_progress", ...}              (chunks during ingest)
+          {type: "ingest_result", added_facts, added_entities, triples}
+          {type: "token", text}                       (one per LLM chunk)
+          {type: "done", backend, evidence_count}
+          {type: "error", message}
+        """
+        try:
+            payload = self._read_json()
+            message = str(payload.get("message") or "").strip()
+            if not message:
+                self._send_error(HTTPStatus.BAD_REQUEST, "message is required")
+                return
+            session_id = str(payload.get("session_id") or "default")
+            mode = str(payload.get("mode") or "auto").lower()
+            if mode not in ("auto", "ingest", "ask"):
+                self._send_error(HTTPStatus.BAD_REQUEST, f"unknown mode: {mode}")
+                return
+
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.send_header("X-Accel-Buffering", "no")
+            self.end_headers()
+
+            def _emit(evt: dict) -> None:
+                data = json.dumps(_to_jsonable(evt), ensure_ascii=False)
+                try:
+                    self.wfile.write(f"data: {data}\n\n".encode("utf-8"))
+                    self.wfile.flush()
+                except Exception:
+                    pass
+
+            episode = self.state._get_session(session_id)
+
+            if mode == "auto":
+                mode = self.state._classify_intent(message)
+            _emit({"type": "classify", "mode": mode})
+
+            if mode == "ingest":
+                # Mirror the existing streaming ingest, but live-route through
+                # the chat session: extract → commit → ack. We skip running
+                # the LLM for ingest acknowledgements (the ack is templated).
+                try:
+                    triples = self.state._extractor.extract(
+                        message, domain="chat", source=f"chat:{session_id}",
+                    )
+                except Exception as exc:
+                    _emit({"type": "error", "message": f"extract failed: {exc}"})
+                    return
+                stats = self.state._commit_triples(triples)
+                ack = self.state._ack_ingest({**stats, "added_facts": stats.get("added_facts", 0)})
+                _emit({
+                    "type": "ingest_result",
+                    "added_facts": stats.get("added_facts", 0),
+                    "added_entities": stats.get("added_entities", 0),
+                    "triples": self.state._triples_to_facts_preview(triples),
+                })
+                episode.append_message("user", message)
+                episode.append_message("assistant", ack)
+                episode.commit_turn(message, ack)
+                _emit({"type": "token", "text": ack})
+                _emit({"type": "done", "backend": None, "evidence_count": 0})
+                return
+
+            # ── ask path ────────────────────────────────────────────────
+            evidence = self.state._retrieve_evidence(
+                message, episode=episode, top_k=8,
+            )
+            _emit({"type": "evidence", "facts": evidence})
+
+            from nexus20 import chat_composer
+            if not chat_composer.is_any_available():
+                msg = ("No LLM backend reachable. Set GOOGLE_API_KEY for Gemini "
+                       "or run Ollama with a chat-capable model.")
+                _emit({"type": "error", "message": msg})
+                return
+
+            history = episode.history_pairs(pairs=chat_composer.MAX_HISTORY_PAIRS)
+            backend = chat_composer.selected_backend()
+            collected: list[str] = []
+            try:
+                for chunk in chat_composer.compose_stream(
+                    user_message=message,
+                    evidence=evidence,
+                    history=history,
+                    backend=backend,
+                ):
+                    if not chunk:
+                        continue
+                    collected.append(chunk)
+                    _emit({"type": "token", "text": chunk})
+            except Exception as exc:
+                _emit({"type": "error", "message": f"{backend} compose failed: {exc}"})
+                return
+
+            assistant_text = "".join(collected).strip()
+            episode.append_message("user", message)
+            episode.append_message("assistant", assistant_text)
+            episode.commit_turn(message, assistant_text)
+            _emit({
+                "type": "done",
+                "backend": backend,
+                "evidence_count": len(evidence),
+            })
+        except Exception as exc:
+            try:
+                err = json.dumps({"type": "error", "message": str(exc)},
+                                 ensure_ascii=False)
+                self.wfile.write(f"data: {err}\n\n".encode("utf-8"))
+                self.wfile.flush()
+            except Exception:
+                pass
 
     def _handle_ingest_stream(self) -> None:
         try:

@@ -7,6 +7,25 @@
     <link rel="stylesheet" href="/neural/static/navigator.css" />
   </head>
   <body>
+    <!-- Chat panel (left) ─────────────────────────────────────────────── -->
+    <aside class="chat-panel" id="chatPanel">
+      <div class="chat-panel-head">
+        <span class="chat-title">CHAT</span>
+        <span class="chat-backend" id="chatBackend" title="Active LLM backend"></span>
+        <button class="chat-clear" id="chatClearBtn" type="button" title="Clear conversation">&times;</button>
+      </div>
+      <div class="chat-transcript" id="chatTranscript">
+        <div class="chat-empty">Ask me about the memory. Statements I'll remember; questions I'll answer with retrieved facts.</div>
+      </div>
+      <form class="chat-input-row" id="chatForm" autocomplete="off">
+        <textarea id="chatInput" rows="1" placeholder="Talk to the memory..." autocomplete="off"></textarea>
+        <button id="chatSendBtn" type="submit" title="Send (Enter)">
+          <svg viewBox="0 0 24 24"><path d="M3 12l18-9-7 18-3-7-8-2z"/></svg>
+        </button>
+      </form>
+      <div class="chat-banner" id="chatBanner" style="display:none"></div>
+    </aside>
+
     <canvas id="neuralCanvas"></canvas>
 
     <!-- Scan-line overlay -->
@@ -171,6 +190,7 @@
     <script src="/neural/static/animator.js"></script>
     <script src="/neural/static/mutations.js"></script>
     <script src="/neural/static/hud.js"></script>
+    <script src="/neural/static/chat.js"></script>
     <script src="/neural/static/navigator.js"></script>
   </body>
 </html>

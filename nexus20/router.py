@@ -120,3 +120,88 @@ class FactRouter:
                 break
             out.append(FactHit(fact=self._facts[indices[int(j)]], score=s))
         return out
+
+
+class RawSentenceIndex:
+    """Raw-MiniLM sentence-cosine index (mirrors N-18's FactStore routing).
+
+    Encodes fact sentences using the encoder's raw MiniLM output (384-dim)
+    without ZCA whitening or random projection. This preserves MiniLM's
+    pre-trained paraphrase structure, which the HRR pipeline destroys through
+    ZCA→projection→unitary normalization.
+
+    Use as the primary semantic retrieval path; keep FactRouter for HRR
+    tie-breaking and multi-hop unbinding.
+    """
+
+    def __init__(self, store: HRRStore, table: EntityTable,
+                 encoder: TextEncoder | None = None) -> None:
+        self.store = store
+        self.table = table
+        self.encoder = encoder or store.encoder
+        self._facts: list[Fact] = []
+        self._sentences: list[str] = []
+        self._matrix: np.ndarray | None = None
+        self._subject_to_indices: dict[str, list[int]] = {}
+        self.refresh()
+
+    def refresh(self) -> None:
+        self._facts = list(self.store.facts)
+        self._sentences = [_render_fact(f, self.table) for f in self._facts]
+        if not self._sentences:
+            self._matrix = None
+            self._subject_to_indices = {}
+            return
+        # Raw encode — no ZCA, no projection, just MiniLM's native output.
+        raw = self.encoder.raw_encode(self._sentences, kind="passage").astype(np.float32)
+        # L2-normalize for cosine similarity.
+        norms = np.linalg.norm(raw, axis=1, keepdims=True)
+        norms = np.where(norms < 1e-12, 1.0, norms)
+        self._matrix = raw / norms
+        self._subject_to_indices = {}
+        for i, fact in enumerate(self._facts):
+            self._subject_to_indices.setdefault(_key(fact.subject), []).append(i)
+
+    def _question_vec(self, question: str) -> np.ndarray:
+        vec = self.encoder.raw_encode([question], kind="query")[0].astype(np.float32)
+        norm = float(np.linalg.norm(vec))
+        return vec / norm if norm > 1e-12 else vec
+
+    def route(self, question: str, *, top_k: int = 5,
+              threshold: float = 0.0) -> list[FactHit]:
+        if self._matrix is None or len(self._facts) == 0:
+            return []
+        q = self._question_vec(question)
+        scores = self._matrix @ q
+        k = min(top_k, len(scores))
+        order = np.argsort(scores)[::-1][:k]
+        out: list[FactHit] = []
+        for i in order:
+            s = float(scores[int(i)])
+            if s < threshold:
+                break
+            out.append(FactHit(fact=self._facts[int(i)], score=s))
+        return out
+
+    def route_from_subjects(self, subject_keys: Iterable[str], question: str,
+                             *, top_k: int = 5,
+                             threshold: float = 0.0) -> list[FactHit]:
+        if self._matrix is None:
+            return []
+        keys = set(subject_keys)
+        indices: list[int] = []
+        for k in keys:
+            indices.extend(self._subject_to_indices.get(k, []))
+        if not indices:
+            return []
+        q = self._question_vec(question)
+        sub_matrix = self._matrix[indices]
+        scores = sub_matrix @ q
+        order = np.argsort(scores)[::-1][: min(top_k, len(scores))]
+        out: list[FactHit] = []
+        for j in order:
+            s = float(scores[int(j)])
+            if s < threshold:
+                break
+            out.append(FactHit(fact=self._facts[indices[int(j)]], score=s))
+        return out
